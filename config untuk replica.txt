@@ -1,0 +1,6 @@
+CHANGE MASTER TO
+MASTER_HOST='stayprime-mysql-master-1',
+MASTER_USER='root',
+MASTER_PASSWORD='rootpassword',
+MASTER_LOG_FILE='mysql-bin.000003',   -- Ganti dengan File dari Master
+MASTER_LOG_POS=11262;                  -- Ganti dengan Position dari Master

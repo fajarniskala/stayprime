@@ -1,0 +1,2057 @@
+<!DOCTYPE html>
+<html lang="id">
+  <head>
+    <meta charset="UTF-8" />
+    <title>Dashboard - StayPrime Hotel</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="/socket.io/socket.io.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
+    <link
+      rel="stylesheet"
+      href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css"
+    />
+    <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+    <style>
+      ::-webkit-scrollbar {
+        width: 6px;
+      }
+      ::-webkit-scrollbar-track {
+        background: #f1f1f1;
+      }
+      ::-webkit-scrollbar-thumb {
+        background: #c1c1c1;
+        border-radius: 10px;
+      }
+      .modal-active {
+        display: flex !important;
+      }
+      @media print {
+        body * {
+          visibility: hidden;
+        }
+        #area-cetak-struk,
+        #area-cetak-struk * {
+          visibility: visible;
+        }
+        #area-cetak-struk {
+          position: absolute;
+          left: 0;
+          top: 0;
+          width: 100%;
+          font-family: monospace;
+        }
+        .no-print {
+          display: none !important;
+        }
+      }
+    </style>
+  </head>
+  <body class="bg-gray-100 font-sans flex h-screen overflow-hidden relative">
+    <div
+      class="w-64 bg-slate-800 text-white flex flex-col hidden md:flex z-10 shadow-xl no-print"
+    >
+      <div
+        class="flex items-center justify-center h-20 border-b border-slate-700"
+      >
+        <h1 class="text-2xl font-bold text-yellow-500">
+          <i class="fa-solid fa-hotel mr-2"></i> StayPrime
+        </h1>
+      </div>
+      <nav class="flex-1 px-4 py-6 space-y-2">
+        <% if (['MANAGER', 'RESEPSIONIS'].includes(staf.Peran)) { %>
+        <button
+          onclick="showView('dashboard')"
+          id="nav-dashboard"
+          class="nav-link w-full flex items-center px-4 py-3 bg-blue-600 text-white rounded-lg shadow-lg"
+        >
+          <i class="fa-solid fa-chart-pie w-6 text-left"></i> Dashboard
+        </button>
+        <button
+          onclick="showView('frontdesk')"
+          id="nav-frontdesk"
+          class="nav-link w-full flex items-center px-4 py-3 text-gray-300 hover:bg-slate-700 hover:text-white rounded-lg"
+        >
+          <i class="fa-solid fa-bell-concierge w-6 text-left"></i> Front Desk
+        </button>
+        <% } %>
+
+        <% if (['MANAGER', 'HOUSEKEEPING'].includes(staf.Peran)) { %>
+        <button
+          onclick="showView('housekeeping')"
+          id="nav-housekeeping"
+          class="nav-link w-full flex items-center px-4 py-3 text-gray-300 hover:bg-slate-700 hover:text-white rounded-lg"
+        >
+          <i class="fa-solid fa-broom w-6 text-left"></i> Housekeeping
+        </button>
+        <% } %>
+
+
+        <% if (['MANAGER', 'TERAPIS', 'RESEPSIONIS'].includes(staf.Peran)) { %>
+        <button
+          onclick="showView('spa')"
+          id="nav-spa"
+          class="nav-link w-full flex items-center px-4 py-3 text-gray-300 hover:bg-slate-700 hover:text-white rounded-lg"
+        >
+          <i class="fa-solid fa-spa w-6 text-left"></i> Spa & Pijat
+        </button>
+        <% } %>
+
+        <% if (['MANAGER', 'LAUNDRY', 'HOUSEKEEPING', 'RESEPSIONIS'].includes(staf.Peran)) { %>
+        <button
+          onclick="showView('laundry')"
+          id="nav-laundry"
+          class="nav-link w-full flex items-center px-4 py-3 text-gray-300 hover:bg-slate-700 hover:text-white rounded-lg"
+        >
+          <i class="fa-solid fa-shirt w-6 text-left"></i> Laundry
+        </button>
+        <% } %>
+
+        <% if (['MANAGER', 'KASIR'].includes(staf.Peran)) { %>
+        <button
+          onclick="showView('resto')"
+          id="nav-resto"
+          class="nav-link w-full flex items-center px-4 py-3 text-gray-300 hover:bg-slate-700 hover:text-white rounded-lg"
+        >
+          <i class="fa-solid fa-cash-register w-6 text-left"></i> Restoran
+          (Kasir)
+        </button>
+        <% } %>
+
+        
+
+        <% if (['MANAGER', 'KOKI'].includes(staf.Peran)) { %>
+        <button
+          onclick="showView('dapur')"
+          id="nav-dapur"
+          class="nav-link w-full flex items-center px-4 py-3 text-gray-300 hover:bg-slate-700 hover:text-white rounded-lg"
+        >
+          <i class="fa-solid fa-fire-burner w-6 text-left"></i> Dapur (Koki)
+        </button>
+        <% } %>
+
+        <% if (['MANAGER', 'WAITERS'].includes(staf.Peran)) { %>
+        <button
+          onclick="showView('waiters')"
+          id="nav-waiters"
+          class="nav-link w-full flex items-center px-4 py-3 text-gray-300 hover:bg-slate-700 hover:text-white rounded-lg"
+        >
+          <i class="fa-solid fa-bell-concierge w-6 text-left"></i> Waiters
+        </button>
+        <% } %>
+
+        <% if (['MANAGER', 'RESEPSIONIS'].includes(staf.Peran)) { %>
+        <button onclick="showView('manajemen-hotel')" id="nav-manajemen-hotel" class="nav-link w-full flex items-center px-4 py-3 text-gray-300 hover:bg-slate-700 hover:text-white rounded-lg">
+          <i class="fa-solid fa-file-invoice w-6 text-left"></i> Manajemen Hotel
+        </button>
+        <% } %>
+
+        <% if (['MANAGER', 'KASIR'].includes(staf.Peran)) { %>
+        <button onclick="showView('manajemen-resto')" id="nav-manajemen-resto" class="nav-link w-full flex items-center px-4 py-3 text-gray-300 hover:bg-slate-700 hover:text-white rounded-lg">
+          <i class="fa-solid fa-receipt w-6 text-left"></i> Manajemen Resto
+        </button>
+        <% } %>
+
+        <% if (staf.Peran === 'MANAGER') { %>
+        <button
+          onclick="showView('arsitektur')"
+          id="nav-arsitektur"
+          class="nav-link w-full flex items-center px-4 py-3 text-emerald-400 hover:bg-slate-700 hover:text-emerald-300 rounded-lg mt-6 border border-slate-600"
+        >
+          <i class="fa-solid fa-network-wired w-6 text-left"></i> Monitor Sistem
+        </button>
+        <% } %>
+
+        <a
+          href="/login"
+          class="mt-4 flex items-center px-4 py-3 text-red-400 hover:bg-red-900 hover:text-white rounded-lg"
+          ><i class="fa-solid fa-power-off w-6 text-left"></i> Logout</a
+        >
+      </nav>
+    </div>
+
+    <div class="flex-1 flex flex-col h-screen overflow-hidden no-print">
+      <header
+        class="flex items-center justify-end px-6 py-4 bg-white border-b border-gray-200 z-10 shadow-sm"
+      >
+        <div class="flex items-center space-x-3 border-l pl-4 border-gray-300">
+          <div
+            class="w-8 h-8 rounded-full bg-slate-800 text-white flex items-center justify-center font-bold"
+          >
+            <%= staf.Nama.charAt(0) %>
+          </div>
+          <div>
+            <span id="currentStafId" class="hidden"><%= staf.Staf_ID %></span>
+            <span class="block text-sm font-bold text-gray-700"
+              ><%= staf.Nama %></span
+            >
+            <span class="block text-xs text-gray-500"><%= staf.Peran %></span>
+          </div>
+        </div>
+      </header>
+
+      <main class="flex-1 overflow-x-hidden overflow-y-auto bg-slate-50 p-6">
+        <% const readyRooms = rooms.filter(r => r.Status === 'READY'); const
+        occupiedRooms = rooms.filter(r => r.Status === 'OCCUPIED'); const
+        activeRes = reservations.filter(r => r.Status === 'CHECKED_IN'); const
+        occupancyRate = Math.round((occupiedRooms.length / rooms.length) * 100)
+        || 0; %>
+        <div id="view-dashboard" class="menu-view block">
+          <div id="area-statistik-global">
+            <h2 class="text-2xl font-bold text-gray-800 mb-6">
+              Overview Operasional
+            </h2>
+            <div
+              class="bg-gradient-to-r from-emerald-500 to-teal-500 rounded-xl shadow-lg p-6 mb-6 text-white flex justify-between items-center"
+            >
+              <div>
+                <div class="text-emerald-100 font-semibold mb-1">
+                  Total Pendapatan Aktual (Kamar & Layanan)
+                </div>
+                <div class="text-4xl font-bold">
+                  Rp <%= Number(totalPendapatan).toLocaleString('id-ID') %>
+                </div>
+              </div>
+              <i class="fa-solid fa-wallet text-6xl opacity-30"></i>
+            </div>
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-6 mb-6">
+              <div
+                class="bg-white rounded-xl shadow-sm border border-gray-200 p-6 border-l-4 border-l-blue-500"
+              >
+                <div class="text-sm text-gray-500 font-semibold mb-1">
+                  Occupancy Rate
+                </div>
+                <div class="text-3xl font-bold text-gray-800">
+                  <%= occupancyRate %>%
+                </div>
+              </div>
+              <div
+                class="bg-white rounded-xl shadow-sm border border-gray-200 p-6 border-l-4 border-l-green-500"
+              >
+                <div class="text-sm text-gray-500 font-semibold mb-1">
+                  Kamar Siap (READY)
+                </div>
+                <div class="text-3xl font-bold text-gray-800">
+                  <%= readyRooms.length %>
+                  <span class="text-sm font-normal text-gray-500">kamar</span>
+                </div>
+              </div>
+              <div
+                class="bg-white rounded-xl shadow-sm border border-gray-200 p-6 border-l-4 border-l-purple-500"
+              >
+                <div class="text-sm text-gray-500 font-semibold mb-1">
+                  Tamu Menginap
+                </div>
+                <div class="text-3xl font-bold text-gray-800">
+                  <%= activeRes.length %>
+                  <span class="text-sm font-normal text-gray-500">tamu</span>
+                </div>
+              </div>
+            </div>
+          </div>
+          <div class="grid grid-cols-1 lg:grid-cols-2 gap-6 mb-6">
+            <div
+              class="bg-white rounded-xl shadow-sm border border-gray-200 p-6"
+            >
+              <h3
+                class="text-sm font-bold text-gray-500 uppercase tracking-wider mb-4"
+              >
+                <i class="fa-solid fa-chart-line text-emerald-500 mr-2"></i>Tren
+                Pendapatan Harian
+              </h3>
+              <div class="relative h-64 w-full">
+                <canvas id="chartPendapatan"></canvas>
+              </div>
+            </div>
+
+            <div
+              class="bg-white rounded-xl shadow-sm border border-gray-200 p-6"
+            >
+              <h3
+                class="text-sm font-bold text-gray-500 uppercase tracking-wider mb-4"
+              >
+                <i class="fa-solid fa-bed text-blue-500 mr-2"></i>Proporsi
+                Status Kamar
+              </h3>
+              <div class="relative h-64 w-full flex justify-center">
+                <canvas id="chartKamar"></canvas>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div id="view-frontdesk" class="menu-view hidden">
+          <div class="flex justify-between items-center mb-4">
+            <h2 class="text-2xl font-bold text-gray-800">Front Desk (Resepsionis)</h2>
+            <div class="flex space-x-3">
+              <div class="relative">
+                <input type="text" id="searchTamu" onkeyup="cariTamu()" placeholder="Cari Nama Tamu / ResID..." class="pl-10 pr-4 py-2 border rounded-lg shadow-sm focus:outline-none focus:ring-2 focus:ring-blue-500 text-sm" />
+                <i class="fa-solid fa-search absolute left-3 top-3 text-gray-400"></i>
+              </div>
+              <!-- KUNCI: Cuma Resepsionis yang bisa bikin reservasi baru -->
+              <% if (staf.Peran === 'RESEPSIONIS') { %>
+              <button onclick="toggleModal('modal-reservasi')" class="bg-blue-600 hover:bg-blue-700 text-white py-2 px-4 rounded-lg shadow font-semibold">
+                <i class="fa-solid fa-plus mr-1"></i> Tambah Reservasi
+              </button>
+              <% } %>
+            </div>
+          </div>
+          <div class="bg-white rounded-xl shadow-sm border border-gray-200 overflow-hidden">
+            <table class="min-w-full divide-y divide-gray-200" id="table-frontdesk">
+              <thead class="bg-gray-50">
+                <tr>
+                  <th class="px-6 py-3 text-left text-xs font-bold text-gray-500 uppercase">ResID & Tgl Sewa</th>
+                  <th class="px-6 py-3 text-left text-xs font-bold text-gray-500 uppercase">Nama Tamu</th>
+                  <th class="px-6 py-3 text-left text-xs font-bold text-gray-500 uppercase">Kamar</th>
+                  <th class="px-6 py-3 text-left text-xs font-bold text-gray-500 uppercase">Status</th>
+                  <th class="px-6 py-3 text-right text-xs font-bold text-gray-500 uppercase">Aksi</th>
+                </tr>
+              </thead>
+              <tbody class="divide-y divide-gray-200 bg-white">
+                <% reservations.forEach(res => { %>
+                <% 
+                const unPaidSrv = invoices.filter(inv => inv.ResID === res.ResID && inv.Tipe_Transaksi === 'LAYANAN' && inv.Status === 'UNPAID').length; 
+                const unPaidKmr = invoices.filter(inv => inv.ResID === res.ResID && inv.Tipe_Transaksi === 'KAMAR' && inv.Status === 'UNPAID').length; 
+                const formatTgl = (tgl) => { if(!tgl) return '-'; const d = new Date(tgl); return ("0" + d.getDate()).slice(-2) + "/" + ("0"+(d.getMonth()+1)).slice(-2) + "/" + d.getFullYear(); }; 
+                const formatWaktu = (waktu) => { if(!waktu) return ''; return new Date(waktu).toLocaleString('id-ID', {day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit'}); }; 
+                const rawTglMasuk = res.Tgl_Masuk ? new Date(res.Tgl_Masuk).toISOString().split('T')[0] : ''; 
+                const rawTglKeluar = res.Tgl_Keluar ? new Date(res.Tgl_Keluar).toISOString().split('T')[0] : ''; 
+                %>
+                <tr class="hover:bg-gray-50">
+                  <td class="px-6 py-4 whitespace-nowrap">
+                    <div class="text-sm font-bold text-gray-900"><%= res.ResID %></div>
+                    <div class="text-[10px] font-semibold text-blue-600 mt-1"><i class="fa-regular fa-calendar text-gray-400"></i> <%= formatTgl(res.Tgl_Masuk) %> - <%= formatTgl(res.Tgl_Keluar) %></div>
+                  </td>
+                  <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-700 font-medium">
+                    <div class="font-bold text-gray-800"><%= res.Nama_Tamu %></div>
+                    <% if (res.TotalMenginap > 2) { %>
+                    <div class="text-[11px] font-bold text-yellow-600 mt-1"><i class="fa-solid fa-crown text-yellow-500"></i> Tamu VIP (<%= res.TotalMenginap %>x Nginap)</div>
+                    <% } else { %>
+                    <div class="text-[11px] text-gray-500 mt-1">Reguler (<%= res.TotalMenginap %>x Nginap)</div>
+                    <% } %>
+                  </td>
+                  <td class="px-6 py-4 whitespace-nowrap">
+                    <span class="font-bold text-gray-800 mr-2"><%= res.RoomID %></span>
+                    <span class="px-2 py-1 text-[10px] uppercase font-bold rounded bg-slate-100 text-slate-600 border"><%= res.Tipe %></span>
+                  </td>
+                  <td class="px-6 py-4 whitespace-nowrap">
+                    <% if(res.Status === 'RESERVED') { %><span class="px-3 py-1 text-xs font-bold rounded-full bg-yellow-100 text-yellow-800">RESERVED</span>
+                    <% } else if(res.Status === 'CHECKED_IN') { %><span class="px-3 py-1 text-xs font-bold rounded-full bg-green-100 text-green-800">CHECKED IN</span>
+                    <div class="text-[10px] text-gray-500 mt-1 font-semibold">In: <%= formatWaktu(res.Waktu_CheckIn) %></div>
+                    <% } else { %><span class="px-3 py-1 text-xs font-bold rounded-full bg-gray-200 text-gray-600">CHECKED OUT</span>
+                    <div class="text-[10px] text-gray-500 mt-1 font-semibold">Out: <%= formatWaktu(res.Waktu_CheckOut) %></div>
+                    <% } %>
+                  </td>
+                  <td class="px-6 py-4 whitespace-nowrap text-right">
+                    <!-- KUNCI: Cuma Resepsionis yang bisa Check-In, Check-Out, dll -->
+                    <% if (staf.Peran === 'RESEPSIONIS') { %>
+                        <% if(res.Status === 'RESERVED') { %>
+                        <button onclick="openModalPelunasan('<%= res.ResID %>', '<%= res.InvTotal %>', '<%= res.InvDibayar %>')" class="bg-blue-600 hover:bg-blue-700 text-white py-1 px-4 rounded text-xs font-semibold shadow">Check-In & Lunas</button>
+                        <% } else if(res.Status === 'CHECKED_IN') { %>
+                        <button onclick="openModalPindah('<%= res.ResID %>', '<%= res.RoomID %>', '<%= res.Tipe %>', '<%= rawTglMasuk %>', '<%= rawTglKeluar %>')" class="bg-indigo-500 hover:bg-indigo-600 text-white py-1 px-3 rounded text-xs font-semibold mr-1 shadow"><i class="fa-solid fa-right-left"></i> Pindah</button>
+                        <button onclick="openModalExtend('<%= res.ResID %>', '<%= res.Tipe %>', '<%= rawTglKeluar %>')" class="bg-purple-500 hover:bg-purple-600 text-white py-1 px-3 rounded text-xs font-semibold mr-1 shadow"><i class="fa-solid fa-calendar-plus"></i> Tambah</button>
+                        <% if(unPaidKmr > 0) { %><button onclick="openModalBayarKamar('<%= res.ResID %>', '<%= res.InvTotal - res.InvDibayar %>')" class="bg-red-500 text-white py-1 px-3 rounded text-xs font-bold shadow-md animate-pulse">Lunasi Kamar (Extend/Upgrade)</button>
+                        <% } else if(unPaidSrv > 0) { %><button onclick="Swal.fire('Info', 'LUNASI DULU TAGIHAN LAYANAN F&B DI MENU LAYANAN!', 'warning')" class="bg-red-500 text-white py-1 px-3 rounded text-xs font-bold shadow-md animate-pulse">Lunasi F&B (<%= unPaidSrv %>)</button>
+                        <% } else { %><button onclick="apiCheckOut('<%= res.ResID %>', '<%= res.RoomID %>')" class="bg-emerald-500 hover:bg-emerald-600 text-white py-1 px-4 rounded text-xs font-semibold shadow">Check-Out (Lunas)</button><% } %>
+                        <% } else { %><span class="text-xs text-gray-400 font-semibold"><i class="fa-solid fa-check"></i> Selesai</span><% } %>
+                    <% } else { %>
+                        <!-- Tampilan untuk Manager -->
+                        <% if(res.Status === 'CHECKED_OUT') { %>
+                            <span class="text-xs text-gray-400 font-semibold"><i class="fa-solid fa-check"></i> Selesai</span>
+                        <% } else { %>
+                            <div class="text-xs font-bold text-gray-500 italic bg-gray-200 px-3 py-2 rounded-lg inline-block"><i class="fa-solid fa-eye"></i> Memantau Front Desk</div>
+                        <% } %>
+                    <% } %>
+                  </td>
+                </tr>
+                <% }) %>
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        <!-- 4. DEPARTEMEN HOUSEKEEPING -->
+        <div id="view-housekeeping" class="menu-view hidden">
+          <h2 class="text-2xl font-bold text-gray-800 mb-6">Housekeeping (Tugas Bersih Kamar)</h2>
+          <div class="grid grid-cols-2 md:grid-cols-4 lg:grid-cols-5 gap-4 mb-8">
+            <% 
+            // FILTER SAKTI: Cuma nampilin jatah kamarnya HK yang lagi login (Manager bisa lihat semua)
+            // (Catatan: !room.Petugas_HK diselipkan buat jaga-jaga kalau ada data kamar kotor lama sebelum fitur ini jalan)
+            const tugasHK = dirtyRoomsData.filter(room => staf.Peran === 'MANAGER' || room.Petugas_HK === staf.Staf_ID || !room.Petugas_HK);
+            
+            if(tugasHK.length === 0) { %>
+                <div class="col-span-full text-center text-gray-400 py-8 font-bold">
+                    <i class="fa-solid fa-broom text-4xl mb-3 block"></i>Belum ada tugas kamar kotor untuk Anda.
+                </div>
+            <% } else {
+                tugasHK.forEach(room => { 
+            %>
+            <div class="bg-white border-t-4 border-t-red-500 rounded-lg shadow-sm p-4 text-center relative overflow-hidden">
+              <div class="text-2xl font-bold text-gray-800 mb-1">Kamar <%= room.RoomID %></div>
+              <div class="text-[10px] text-gray-400 mb-1">Last ResID: <%= room.ResID || '-' %></div>
+              <div class="text-xs font-bold text-red-500 mb-3"><%= room.Status %></div>
+              
+              <div class="text-[10px] bg-red-100 text-red-800 px-2 py-1 rounded inline-block font-bold mb-4">
+                  <i class="fa-solid fa-user-tag"></i> Jatah: <%= room.Nama_HK || 'Otomatis' %>
+              </div>
+
+              <% if(room.Status === 'DIRTY' || room.Status === 'CLEANING') { %>
+                  <% if (staf.Peran === 'HOUSEKEEPING') { %>
+                  <button onclick="apiSelesaiBersih('<%= room.RoomID %>', '<%= room.ResID %>')" class="w-full bg-green-100 text-green-700 py-2 rounded text-sm font-semibold hover:bg-green-200 shadow">Selesai Bersih</button>
+                  <% } else { %>
+                  <div class="w-full bg-gray-100 text-gray-500 py-2 rounded text-xs font-bold italic"><i class="fa-solid fa-eye"></i> Memantau Petugas</div>
+                  <% } %>
+              <% } %>
+            </div>
+            <%  }); 
+               } 
+            %>
+          </div>
+        </div>
+
+        <!-- 1. DEPARTEMEN RESTORAN -->
+        <div id="view-resto" class="menu-view hidden">
+                <div class="flex justify-between items-center mb-4">
+                    <h2 class="text-2xl font-bold text-gray-800"><i class="fa-solid fa-cash-register text-blue-500 mr-2"></i>Kasir Restoran</h2>
+                    <% if (staf.Peran === 'KASIR') { %>
+                        <button onclick="openModalLayananKhusus('KOKI', 'Restoran')" class="bg-blue-500 hover:bg-blue-600 text-white py-2 px-4 rounded-lg shadow font-semibold"><i class="fa-solid fa-plus mr-1"></i> Pesan Makanan</button>
+                    <% } %>
+                </div>
+                <div class="bg-white rounded-xl shadow-sm border border-gray-200 p-6">
+                    <% services.filter(s => s.kategori === 'KOKI' && (s.Status === 'PENDING' || s.Status === 'SERVED')).forEach(srv => { %>
+                        <div class="flex items-center justify-between p-4 rounded-lg mb-3 <%= srv.Status === 'PENDING' ? 'bg-orange-50 border-orange-200' : 'bg-green-50 border-green-200' %> border shadow-sm">
+                            <div>
+                                <div class="font-bold text-gray-800 text-lg"><%= srv.Nama_Layanan %></div>
+                                <div class="text-sm text-gray-600">
+                                    <% if (srv.Nomor_Meja) { %> <span class="font-bold text-indigo-600"><i class="fa-solid fa-chair"></i> Meja <%= srv.Nomor_Meja %> (Walk-in)</span>
+                                    <% } else { %> Kamar <%= srv.RoomID %> (ResID: <%= srv.ResID %>) <% } %>
+                                    • Rp <%= Number(srv.Harga).toLocaleString('id-ID') %>
+                                </div>
+                                <div class="text-[11px] font-bold mt-1 text-gray-500">Status: <%= srv.Status %></div>
+                            </div>
+                            
+                            <% if (staf.Peran === 'KASIR') { %>
+                                <% if (srv.Status === 'PENDING') { %>
+                                    <button onclick="updateStatusServiceEstafet('<%= srv.ServiceID %>', 'PROSES')" class="bg-orange-500 hover:bg-orange-600 text-white font-bold py-2 px-6 rounded shadow animate-pulse">Ke Dapur <i class="fa-solid fa-arrow-right"></i></button>
+                                <% } else if (srv.Status === 'SERVED') { %>
+                                    <button onclick="openModalBayarLayanan('<%= srv.ServiceID %>', '<%= srv.ResID || '' %>', '<%= srv.Nama_Layanan %>', '<%= srv.Harga %>')" class="bg-emerald-500 hover:bg-emerald-600 text-white font-bold py-2 px-6 rounded shadow">Bayar Lunas</button>
+                                <% } %>
+                            <% } else { %>
+                                <div class="text-xs font-bold text-gray-500 italic bg-gray-200 px-3 py-2 rounded-lg"><i class="fa-solid fa-eye"></i> Memantau Tugas Kasir</div>
+                            <% } %>
+                        </div>
+                    <% }) %>
+                </div>
+            </div>
+
+            <div id="view-dapur" class="menu-view hidden">
+                <div class="flex justify-between items-center mb-4">
+                    <h2 class="text-2xl font-bold text-gray-800"><i class="fa-solid fa-fire-burner text-red-500 mr-2"></i>Dapur (Sedang Dimasak)</h2>
+                </div>
+                <div class="bg-white rounded-xl shadow-sm border border-gray-200 p-6">
+                    <% 
+                    const pesananDapur = services.filter(s => s.kategori === 'KOKI' && s.Status === 'PROSES' && (staf.Peran === 'MANAGER' || s.Penerima_Pesanan === staf.Staf_ID));
+                    
+                    if (pesananDapur.length === 0) { %>
+                        <div class="text-center text-gray-400 py-8 font-bold">
+                            <i class="fa-solid fa-mug-hot text-4xl mb-3 block"></i>Belum ada pesanan yang masuk untuk Anda.
+                        </div>
+                    <% } else {
+                        pesananDapur.forEach(srv => { 
+                    %>
+                        <div class="flex items-center justify-between bg-red-50 border border-red-200 p-4 rounded-lg mb-3 shadow-sm">
+                            <div>
+                                <div class="font-bold text-gray-800 text-lg"><%= srv.Nama_Layanan %></div>
+                                <div class="text-sm text-gray-600 font-bold mb-2">
+                                    <% if (srv.Nomor_Meja) { %> <span class="text-indigo-600">Meja <%= srv.Nomor_Meja %></span> <% } else { %> Kamar <%= srv.RoomID %> <% } %>
+                                </div>
+                                <div class="text-[10px] bg-red-200 text-red-800 px-2 py-1 rounded inline-block font-bold">
+                                    <i class="fa-solid fa-user-chef"></i> Dimasak oleh: <%= srv.Nama_Koki %>
+                                </div>
+                            </div>
+                            
+                            <% if (staf.Peran === 'KOKI') { %>
+                                <button onclick="updateStatusServiceEstafet('<%= srv.ServiceID %>', 'DIANTAR')" class="bg-red-500 hover:bg-red-600 text-white font-bold py-2 px-6 rounded shadow transition">Siap Diantar <i class="fa-solid fa-bell"></i></button>
+                            <% } else { %>
+                                <div class="text-xs font-bold text-red-500 italic bg-red-100 px-3 py-2 rounded-lg"><i class="fa-solid fa-eye"></i> Memantau Koki</div>
+                            <% } %>
+                        </div>
+                    <%  }); 
+                       } 
+                    %>
+                </div>
+            </div>
+
+            <div id="view-waiters" class="menu-view hidden">
+                <div class="flex justify-between items-center mb-4">
+                    <h2 class="text-2xl font-bold text-gray-800"><i class="fa-solid fa-bell-concierge text-purple-500 mr-2"></i>Waiters (Tugas Diantar)</h2>
+                </div>
+                <div class="bg-white rounded-xl shadow-sm border border-gray-200 p-6">
+                    <% 
+                    const pesananWaiters = services.filter(s => s.kategori === 'KOKI' && s.Status === 'DIANTAR' && (staf.Peran === 'MANAGER' || s.Pengantar_Pesanan === staf.Staf_ID));
+                    
+                    if (pesananWaiters.length === 0) { %>
+                        <div class="text-center text-gray-400 py-8 font-bold">
+                            <i class="fa-solid fa-tray-wheat text-4xl mb-3 block"></i>Belum ada makanan yang siap diantar untuk tugas Anda.
+                        </div>
+                    <% } else {
+                        pesananWaiters.forEach(srv => { 
+                    %>
+                        <div class="flex items-center justify-between bg-purple-50 border border-purple-200 p-4 rounded-lg mb-3 shadow-sm">
+                            <div>
+                                <div class="font-bold text-gray-800 text-lg"><%= srv.Nama_Layanan %></div>
+                                <div class="text-sm font-bold text-purple-700 mb-2">
+                                    Tujuan: <% if (srv.Nomor_Meja) { %> Meja <%= srv.Nomor_Meja %> <% } else { %> Kamar <%= srv.RoomID %> <% } %>
+                                </div>
+                                <div class="text-[10px] bg-purple-200 text-purple-800 px-2 py-1 rounded inline-block font-bold">
+                                    <i class="fa-solid fa-person-walking-luggage"></i> Diantar oleh: <%= srv.Nama_Waiter %>
+                                </div>
+                            </div>
+                            
+                            <% if (staf.Peran === 'WAITERS') { %>
+                                <button onclick="updateStatusServiceEstafet('<%= srv.ServiceID %>', 'SERVED')" class="bg-purple-500 hover:bg-purple-600 text-white font-bold py-2 px-6 rounded shadow transition">Selesai Diantar <i class="fa-solid fa-check-double"></i></button>
+                            <% } else { %>
+                                <div class="text-xs font-bold text-purple-500 italic bg-purple-100 px-3 py-2 rounded-lg"><i class="fa-solid fa-eye"></i> Memantau Waiters</div>
+                            <% } %>
+                        </div>
+                    <%  }); 
+                       } 
+                    %>
+                </div>
+            </div>
+
+        <!-- 2. DEPARTEMEN SPA & PIJAT -->
+        <div id="view-spa" class="menu-view hidden">
+          <div class="flex justify-between items-center mb-4">
+            <h2 class="text-2xl font-bold text-gray-800"><i class="fa-solid fa-spa text-pink-500 mr-2"></i>Spa & Pijat</h2>
+            
+            <!-- KUNCI: Cuma Resepsionis yang bisa bikin orderan masuk -->
+            <% if (staf.Peran === 'RESEPSIONIS') { %>
+                <button onclick="openModalLayananKhusus('TERAPIS', 'Spa & Pijat')" class="bg-pink-500 hover:bg-pink-600 text-white py-2 px-4 rounded-lg shadow font-semibold"><i class="fa-solid fa-plus mr-1"></i> Buat Pesanan Spa</button>
+            <% } %>
+          </div>
+          <div class="bg-white rounded-xl shadow-sm border border-gray-200 p-6">
+            <% 
+            // FILTER SAKTI SESUAI PROFESI
+            let pesananSpa = [];
+            if (staf.Peran === 'RESEPSIONIS' || staf.Peran === 'MANAGER') {
+                // Resepsionis & Manager lihat yang PENDING (antre), PROSES (dipijat), & SERVED (siap bayar)
+                pesananSpa = services.filter(s => s.kategori === 'TERAPIS' && (s.Status === 'PENDING' || s.Status === 'PROSES_SPA' || s.Status === 'SERVED_SPA'));
+            } else if (staf.Peran === 'TERAPIS') {
+                // Terapis CUMA LIHAT pesanan yang DITUGASKAN ke dia oleh Load Balancer
+                pesananSpa = services.filter(s => s.kategori === 'TERAPIS' && s.Status === 'PROSES_SPA' && s.Penerima_Pesanan === staf.Staf_ID);
+            }
+
+            if (pesananSpa.length === 0) { %>
+                <div class="text-center text-gray-400 py-8 font-bold">
+                    <i class="fa-solid fa-leaf text-4xl mb-3 block"></i>Belum ada jadwal Spa & Pijat yang aktif.
+                </div>
+            <% } else {
+                pesananSpa.forEach(srv => { 
+            %>
+            <div class="flex items-center justify-between p-4 rounded-lg mb-3 shadow-sm border <%= srv.Status === 'PENDING' ? 'bg-orange-50 border-orange-200' : (srv.Status === 'PROSES_SPA' ? 'bg-pink-50 border-pink-200' : 'bg-green-50 border-green-200') %>">
+              <div>
+                <div class="font-bold text-gray-800 text-lg"><%= srv.Nama_Layanan %></div>
+                <div class="text-sm text-gray-600 font-bold mb-1">Kamar <%= srv.RoomID %> (ResID: <%= srv.ResID %>) • Rp <%= Number(srv.Harga).toLocaleString('id-ID') %></div>
+                <div class="text-[11px] font-bold mt-1 text-gray-500">Status: <%= srv.Status.replace('_SPA', '') %></div>
+                
+                <% if (srv.Status === 'PROSES_SPA' || srv.Status === 'SERVED_SPA') { %>
+                    <div class="text-[10px] bg-pink-200 text-pink-800 px-2 py-1 rounded inline-block font-bold mt-1">
+                        <i class="fa-solid fa-hands-bubbles"></i> Dieksekusi oleh: <%= srv.Nama_Koki %>
+                    </div>
+                <% } %>
+              </div>
+
+              <!-- HAK AKSES EKSEKUSI BUTTON -->
+              <% if (staf.Peran === 'RESEPSIONIS') { %>
+                  <% if (srv.Status === 'PENDING') { %>
+                      <button onclick="updateStatusServiceEstafet('<%= srv.ServiceID %>', 'PROSES_SPA')" class="bg-orange-500 hover:bg-orange-600 text-white font-bold py-2 px-6 rounded shadow animate-pulse">Tugaskan ke Terapis <i class="fa-solid fa-arrow-right"></i></button>
+                  <% } else if (srv.Status === 'SERVED_SPA') { %>
+                      <button onclick="openModalBayarLayanan('<%= srv.ServiceID %>', '<%= srv.ResID %>', '<%= srv.Nama_Layanan %>', '<%= srv.Harga %>')" class="bg-emerald-500 hover:bg-emerald-600 text-white font-bold py-2 px-6 rounded shadow">Bayar Lunas</button>
+                  <% } else { %>
+                      <div class="text-xs font-bold text-gray-500 italic bg-gray-200 px-3 py-2 rounded-lg"><i class="fa-solid fa-clock"></i> Sedang Dipijat</div>
+                  <% } %>
+
+              <% } else if (staf.Peran === 'TERAPIS') { %>
+                  <button onclick="updateStatusServiceEstafet('<%= srv.ServiceID %>', 'SERVED_SPA')" class="bg-pink-500 hover:bg-pink-600 text-white font-bold py-2 px-6 rounded shadow transition">Selesai Pijat <i class="fa-solid fa-check"></i></button>
+
+              <% } else { %>
+                  <div class="text-xs font-bold text-pink-500 italic bg-pink-100 px-3 py-2 rounded-lg"><i class="fa-solid fa-eye"></i> Memantau Spa</div>
+              <% } %>
+            </div>
+            <%  }); 
+               } 
+            %>
+          </div>
+        </div>
+
+        <!-- 3. DEPARTEMEN LAUNDRY -->
+        <div id="view-laundry" class="menu-view hidden">
+          <div class="flex justify-between items-center mb-4">
+            <h2 class="text-2xl font-bold text-gray-800"><i class="fa-solid fa-shirt text-cyan-500 mr-2"></i>Layanan Laundry</h2>
+            
+            <!-- KUNCI: Cuma Resepsionis yang melayani pelanggan dan nerima baju kotor -->
+            <% if (staf.Peran === 'RESEPSIONIS') { %>
+                <button onclick="openModalLayananKhusus('HOUSEKEEPING', 'Laundry')" class="bg-cyan-500 hover:bg-cyan-600 text-white py-2 px-4 rounded-lg shadow font-semibold"><i class="fa-solid fa-plus mr-1"></i> Terima Cucian Baru</button>
+            <% } %>
+          </div>
+          <div class="bg-white rounded-xl shadow-sm border border-gray-200 p-6">
+            <% 
+            // FILTER SAKTI SESUAI PROFESI
+            let pesananLaundry = [];
+            if (staf.Peran === 'RESEPSIONIS' || staf.Peran === 'MANAGER') {
+                // Resepsionis & Manager lihat cucian yang PENDING (antre), PROSES (dicuci), & SERVED (siap bayar)
+                pesananLaundry = services.filter(s => s.kategori === 'HOUSEKEEPING' && (s.Status === 'PENDING' || s.Status === 'PROSES_LAUNDRY' || s.Status === 'SERVED_LAUNDRY'));
+            } else if (['HOUSEKEEPING', 'LAUNDRY'].includes(staf.Peran)) {
+                // HK / Laundry CUMA LIHAT cucian yang DITUGASKAN ke dia oleh Load Balancer
+                pesananLaundry = services.filter(s => s.kategori === 'HOUSEKEEPING' && s.Status === 'PROSES_LAUNDRY' && s.Penerima_Pesanan === staf.Staf_ID);
+            }
+
+            if (pesananLaundry.length === 0) { %>
+                <div class="text-center text-gray-400 py-8 font-bold">
+                    <i class="fa-solid fa-basket-shopping text-4xl mb-3 block"></i>Belum ada tugas cucian yang aktif.
+                </div>
+            <% } else {
+                pesananLaundry.forEach(srv => { 
+            %>
+            <div class="flex items-center justify-between p-4 rounded-lg mb-3 shadow-sm border <%= srv.Status === 'PENDING' ? 'bg-orange-50 border-orange-200' : (srv.Status === 'PROSES_LAUNDRY' ? 'bg-cyan-50 border-cyan-200' : 'bg-green-50 border-green-200') %>">
+              <div>
+                <div class="font-bold text-gray-800 text-lg"><%= srv.Nama_Layanan %></div>
+                <div class="text-sm text-gray-600 font-bold mb-1">Kamar <%= srv.RoomID %> (ResID: <%= srv.ResID %>) • Rp <%= Number(srv.Harga).toLocaleString('id-ID') %></div>
+                <div class="text-[11px] font-bold mt-1 text-gray-500">Status: <%= srv.Status.replace('_LAUNDRY', '') %></div>
+                
+                <% if (srv.Status === 'PROSES_LAUNDRY' || srv.Status === 'SERVED_LAUNDRY') { %>
+                    <div class="text-[10px] bg-cyan-200 text-cyan-800 px-2 py-1 rounded inline-block font-bold mt-1">
+                        <i class="fa-solid fa-hands-bubbles"></i> Dicuci oleh: <%= srv.Nama_Koki %>
+                    </div>
+                <% } %>
+              </div>
+
+              <!-- HAK AKSES EKSEKUSI BUTTON -->
+              <% if (staf.Peran === 'RESEPSIONIS') { %>
+                  <% if (srv.Status === 'PENDING') { %>
+                      <button onclick="updateStatusServiceEstafet('<%= srv.ServiceID %>', 'PROSES_LAUNDRY')" class="bg-orange-500 hover:bg-orange-600 text-white font-bold py-2 px-6 rounded shadow animate-pulse">Tugaskan ke Petugas <i class="fa-solid fa-arrow-right"></i></button>
+                  <% } else if (srv.Status === 'SERVED_LAUNDRY') { %>
+                      <button onclick="openModalBayarLayanan('<%= srv.ServiceID %>', '<%= srv.ResID %>', '<%= srv.Nama_Layanan %>', '<%= srv.Harga %>')" class="bg-emerald-500 hover:bg-emerald-600 text-white font-bold py-2 px-6 rounded shadow">Bayar Lunas</button>
+                  <% } else { %>
+                      <div class="text-xs font-bold text-gray-500 italic bg-gray-200 px-3 py-2 rounded-lg"><i class="fa-solid fa-clock"></i> Sedang Dicuci</div>
+                  <% } %>
+
+              <% } else if (['HOUSEKEEPING', 'LAUNDRY'].includes(staf.Peran)) { %>
+                  <button onclick="updateStatusServiceEstafet('<%= srv.ServiceID %>', 'SERVED_LAUNDRY')" class="bg-cyan-500 hover:bg-cyan-600 text-white font-bold py-2 px-6 rounded shadow transition">Selesai Dicuci <i class="fa-solid fa-check"></i></button>
+
+              <% } else { %>
+                  <div class="text-xs font-bold text-cyan-500 italic bg-cyan-100 px-3 py-2 rounded-lg"><i class="fa-solid fa-eye"></i> Memantau Laundry</div>
+              <% } %>
+            </div>
+            <%  }); 
+               } 
+            %>
+          </div>
+        </div>
+
+        <div id="view-manajemen-hotel" class="menu-view hidden">
+          <div class="flex justify-between items-center mb-6">
+            <h2 class="text-2xl font-bold text-gray-800"><i class="fa-solid fa-file-invoice text-blue-600 mr-2"></i>Keuangan Hotel (Kamar & Fasilitas)</h2>
+            <button onclick="exportKeExcel('table-invoices-hotel', 'Laporan_Keuangan_Hotel')" class="bg-emerald-600 hover:bg-emerald-700 text-white py-2 px-4 rounded-lg shadow font-semibold flex items-center"><i class="fa-solid fa-file-excel mr-2"></i> Export Hotel (CSV)</button>
+          </div>
+          <div class="bg-white rounded-xl shadow-sm border border-gray-200 p-6 mb-6">
+            <div class="overflow-y-auto max-h-[60vh]">
+              <table class="min-w-full divide-y divide-gray-200 text-sm" id="table-invoices-hotel">
+                <thead class="bg-gray-50">
+                  <tr><th class="px-4 py-3 text-left font-bold text-gray-500">Invoice ID</th><th class="px-4 py-3 text-left font-bold text-gray-500">Detail Tamu</th><th class="px-4 py-3 text-left font-bold text-gray-500">Tipe Layanan</th><th class="px-4 py-3 text-left font-bold text-gray-500">Status Pembayaran</th><th class="px-4 py-3 text-left font-bold text-gray-500">Waktu</th><th class="px-4 py-3 text-left font-bold text-gray-500 no-print">Aksi</th></tr>
+                </thead>
+                <tbody class="divide-y divide-gray-200 bg-white">
+                  <% 
+                  // FILTER HANYA KAMAR & LAYANAN NON-RESTO
+                  const invHotel = invoices.filter(inv => inv.Tipe_Transaksi === 'KAMAR' || (inv.Tipe_Transaksi === 'LAYANAN' && inv.kategori !== 'KOKI'));
+                  invHotel.forEach(inv => { 
+                  %>
+                  <tr class="hover:bg-gray-50">
+                    <td class="px-4 py-3 font-bold text-gray-900">INV-00<%= inv.InvoiceID %><br /><span class="text-xs text-gray-400"><%= inv.ResID || '-' %></span></td>
+                    <td class="px-4 py-3"><div class="font-bold text-gray-800"><%= inv.Nama_Tamu || 'Tamu Walk-in' %></div><div class="text-xs text-gray-500">Kamar <%= inv.RoomID || '-' %></div></td>
+                    <td class="px-4 py-3">
+                      <% if(inv.Tipe_Transaksi === 'LAYANAN') { %><span class="px-2 py-1 text-[10px] font-bold rounded bg-orange-100 text-orange-800"><i class="fa-solid fa-concierge-bell"></i> FASILITAS</span>
+                      <% } else { %><span class="px-2 py-1 text-[10px] font-bold rounded bg-blue-100 text-blue-800"><i class="fa-solid fa-bed"></i> KAMAR</span><% } %>
+                      <div class="text-xs text-gray-600 mt-1 font-semibold"><%= inv.Deskripsi %></div>
+                    </td>
+                    <td class="px-4 py-3 font-bold text-gray-700 text-sm">Total: Rp <%= Number(inv.Total || 0).toLocaleString('id-ID') %><br /><span class="text-xs text-emerald-600">Dibayar: Rp <%= Number(inv.Dibayar || 0).toLocaleString('id-ID') %></span></td>
+                    <td class="px-4 py-3 whitespace-nowrap">
+                      <% if(inv.Status === 'UNPAID' && inv.Dibayar == 0) { %><span class="px-2 py-1 text-[10px] font-bold rounded bg-red-100 text-red-800 animate-pulse">BELUM LUNAS</span>
+                      <% } else if (inv.Status === 'UNPAID' && inv.Dibayar > 0) { %><span class="px-2 py-1 text-[10px] font-bold rounded bg-yellow-100 text-yellow-800">DP (SEBAGIAN)</span>
+                      <% } else { %><span class="px-2 py-1 text-[10px] font-bold rounded bg-green-100 text-green-800">LUNAS</span><% } %>
+                    </td>
+                    <td class="px-4 py-3 no-print">
+                      <% if(inv.Status === 'PAID' || inv.Dibayar > 0) { %><button onclick="cetakStruk('INV-00<%= inv.InvoiceID %>', '<%= inv.Nama_Tamu || 'Tamu' %>', 'Kamar <%= inv.RoomID || '-' %>', '<%= inv.Tipe_Transaksi %>', '<%= inv.Deskripsi %>', '<%= inv.Dibayar %>', '<%= inv.Waktu_Bayar || inv.Waktu_Dibuat %>')" class="bg-gray-800 hover:bg-black text-white px-3 py-1.5 rounded text-xs font-bold shadow"><i class="fa-solid fa-print mr-1"></i> Cetak</button><% } %>
+                    </td>
+                  </tr>
+                  <% }) %>
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+
+        <div id="view-manajemen-resto" class="menu-view hidden">
+          <div class="flex justify-between items-center mb-6">
+            <h2 class="text-2xl font-bold text-gray-800"><i class="fa-solid fa-receipt text-orange-500 mr-2"></i>Keuangan Restoran (F&B)</h2>
+            <button onclick="exportKeExcel('table-invoices-resto', 'Laporan_Keuangan_Restoran')" class="bg-emerald-600 hover:bg-emerald-700 text-white py-2 px-4 rounded-lg shadow font-semibold flex items-center"><i class="fa-solid fa-file-excel mr-2"></i> Export Resto (CSV)</button>
+          </div>
+          <div class="bg-white rounded-xl shadow-sm border border-gray-200 p-6 mb-6">
+            <div class="overflow-y-auto max-h-[60vh]">
+              <table class="min-w-full divide-y divide-gray-200 text-sm" id="table-invoices-resto">
+                <thead class="bg-gray-50">
+                  <tr><th class="px-4 py-3 text-left font-bold text-gray-500">Invoice ID</th><th class="px-4 py-3 text-left font-bold text-gray-500">Detail Pelanggan</th><th class="px-4 py-3 text-left font-bold text-gray-500">Pesanan Menu</th><th class="px-4 py-3 text-left font-bold text-gray-500">Status Pembayaran</th><th class="px-4 py-3 text-left font-bold text-gray-500">Waktu</th><th class="px-4 py-3 text-left font-bold text-gray-500 no-print">Aksi</th></tr>
+                </thead>
+                <tbody class="divide-y divide-gray-200 bg-white">
+                  <% 
+                  // FILTER HANYA LAYANAN RESTORAN (KOKI)
+                  const invResto = invoices.filter(inv => inv.Tipe_Transaksi === 'LAYANAN' && inv.kategori === 'KOKI');
+                  invResto.forEach(inv => { 
+                  %>
+                  <tr class="hover:bg-gray-50">
+                    <td class="px-4 py-3 font-bold text-gray-900">INV-00<%= inv.InvoiceID %><br /><span class="text-xs text-gray-400"><%= inv.ResID || 'Walk-in' %></span></td>
+                    <td class="px-4 py-3"><div class="font-bold text-gray-800"><%= inv.Nama_Tamu || 'Pelanggan Resto' %></div><div class="text-xs text-indigo-500 font-bold"><%= inv.RoomID ? 'Kamar ' + inv.RoomID : 'Meja Walk-in' %></div></td>
+                    <td class="px-4 py-3">
+                      <span class="px-2 py-1 text-[10px] font-bold rounded bg-orange-100 text-orange-800"><i class="fa-solid fa-utensils"></i> RESTO / F&B</span>
+                      <div class="text-xs text-gray-600 mt-1 font-semibold"><%= inv.Deskripsi %></div>
+                    </td>
+                    <td class="px-4 py-3 font-bold text-gray-700 text-sm">Total: Rp <%= Number(inv.Total || 0).toLocaleString('id-ID') %></td>
+                    <td class="px-4 py-3 whitespace-nowrap"><span class="px-2 py-1 text-[10px] font-bold rounded bg-green-100 text-green-800">LUNAS</span></td>
+                    <td class="px-4 py-3 no-print">
+                      <button onclick="cetakStruk('INV-00<%= inv.InvoiceID %>', '<%= inv.Nama_Tamu || 'Pelanggan Walk-in' %>', '<%= inv.RoomID ? 'Kamar ' + inv.RoomID : '-' %>', 'RESTORAN F&B', '<%= inv.Deskripsi %>', '<%= inv.Dibayar %>', '<%= inv.Waktu_Bayar || inv.Waktu_Dibuat %>')" class="bg-gray-800 hover:bg-black text-white px-3 py-1.5 rounded text-xs font-bold shadow"><i class="fa-solid fa-print mr-1"></i> Cetak</button>
+                    </td>
+                  </tr>
+                  <% }) %>
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+
+        <div id="view-arsitektur" class="menu-view hidden">
+          <h2 class="text-2xl font-bold text-gray-800 mb-2">
+            <i class="fa-solid fa-network-wired text-emerald-500 mr-2"></i
+            >Monitor Arsitektur Sistem Terdistribusi
+          </h2>
+          <div
+            class="grid grid-cols-1 lg:grid-cols-3 gap-8 text-center relative mt-8"
+          >
+            <div
+              class="bg-white border-2 border-blue-400 p-6 rounded-xl shadow-lg z-10"
+            >
+              <i class="fa-solid fa-desktop text-5xl text-blue-500 mb-3"></i>
+              <h3 class="font-bold text-lg text-gray-800">1. Frontend UI</h3>
+              <p
+                class="text-xs text-gray-500 font-mono bg-gray-100 p-1 rounded mt-2"
+              >
+                Port: 3000
+              </p>
+            </div>
+            <div class="bg-white border-2 border-purple-400 p-6 rounded-xl shadow-lg z-10">
+              <div class="flex items-center justify-center mb-4">
+                  <i class="fa-solid fa-truck-fast text-2xl text-purple-500 mr-2"></i>
+                  <h3 class="font-bold text-lg text-gray-800">Apache Kafka Cluster</h3>
+              </div>
+              
+              <div class="grid grid-cols-3 gap-2">
+                <div class="bg-gray-50 p-2 rounded border border-gray-200">
+                    <div class="text-[9px] font-bold text-gray-400">BRK-1</div>
+                    <div class="font-mono text-[10px] font-bold">9092</div>
+                    <div class="flex justify-center mt-1">
+                        <span class="w-2.5 h-2.5 bg-green-500 rounded-full animate-pulse"></span>
+                    </div>
+                </div>
+                <div class="bg-gray-50 p-2 rounded border border-gray-200">
+                    <div class="text-[9px] font-bold text-gray-400">BRK-2</div>
+                    <div class="font-mono text-[10px] font-bold">9093</div>
+                    <div class="flex justify-center mt-1">
+                        <span class="w-2.5 h-2.5 bg-green-500 rounded-full animate-pulse"></span>
+                    </div>
+                </div>
+                <div class="bg-gray-50 p-2 rounded border border-gray-200">
+                    <div class="text-[9px] font-bold text-gray-400">BRK-3</div>
+                    <div class="font-mono text-[10px] font-bold">9094</div>
+                    <div class="flex justify-center mt-1">
+                        <span class="w-2.5 h-2.5 bg-green-500 rounded-full animate-pulse"></span>
+                    </div>
+                </div>
+              </div>
+            </div>
+            <div class="grid grid-rows-2 gap-4 z-10">
+              <div
+                class="bg-white border-2 border-orange-400 p-4 rounded-xl shadow-lg"
+              >
+                <i
+                  class="fa-solid fa-database text-3xl text-orange-500 mb-2"
+                ></i>
+                <h3 class="font-bold text-gray-800">MySQL Master</h3>
+              </div>
+              <div
+                class="bg-white border-2 border-green-600 p-4 rounded-xl shadow-lg"
+              >
+                <i class="fa-solid fa-leaf text-3xl text-green-600 mb-2"></i>
+                <h3 class="font-bold text-gray-800">MongoDB Audit</h3>
+              </div>
+            </div>
+          </div>
+          <div
+            class="mt-8 bg-slate-900 rounded-xl shadow-lg overflow-hidden border-2 border-gray-700"
+          >
+            <div
+              class="bg-gray-800 px-6 py-3 flex justify-between items-center border-b border-gray-700"
+            >
+              <h3 class="font-bold text-green-400 font-mono text-sm">
+                <i class="fa-solid fa-terminal mr-2"></i>Live Audit Log
+                (MongoDB)
+              </h3>
+              <button
+                onclick="loadMongoLogs()"
+                class="text-xs bg-gray-700 hover:bg-gray-600 text-white px-3 py-1 rounded shadow"
+              >
+                <i class="fa-solid fa-rotate-right mr-1"></i>Refresh
+              </button>
+            </div>
+            <div
+              class="p-6 overflow-y-auto max-h-64 font-mono text-xs text-gray-300"
+              id="mongo-log-container"
+            >
+              Loading data dari Port 3001...
+            </div>
+          </div>
+        </div>
+      </main>
+    </div>
+
+    <div
+      id="area-cetak-struk"
+      class="hidden bg-white w-full max-w-[80mm] mx-auto p-4 text-sm text-gray-800 border-2 border-gray-300"
+    >
+      <div
+        class="text-center border-b-2 border-dashed border-gray-400 pb-4 mb-4"
+      >
+        <h2 class="text-xl font-bold">HOTEL STAYPRIME</h2>
+      </div>
+      <div class="mb-4 text-xs font-mono">
+        <div class="flex justify-between">
+          <span>No. Nota:</span
+          ><span id="struk-id" class="font-bold">INV-000</span>
+        </div>
+        <div class="flex justify-between">
+          <span>Waktu:</span
+          ><span id="struk-tgl-bayar" class="font-bold">-</span>
+        </div>
+      </div>
+      <div class="border-b-2 border-dashed border-gray-400 pb-2 mb-2 text-xs">
+        <div class="flex justify-between font-bold">
+          <span>Pelanggan:</span><span id="struk-nama">Nama</span>
+        </div>
+        <div class="flex justify-between">
+          <span>Kamar:</span><span id="struk-kamar">000</span>
+        </div>
+      </div>
+      <div class="mb-4 text-xs">
+        <div class="font-bold mb-1">
+          Rincian Tagihan (<span id="struk-tipe">Tipe</span>)
+        </div>
+        <div class="flex justify-between">
+          <span id="struk-deskripsi" class="w-2/3 truncate">Deskripsi</span
+          ><span id="struk-harga">Rp 0</span>
+        </div>
+      </div>
+      <div class="border-t-2 border-dashed border-gray-400 pt-2 mb-6">
+        <div class="flex justify-between text-base font-bold">
+          <span>DIBAYAR</span><span id="struk-total">Rp 0</span>
+        </div>
+      </div>
+      <div class="text-center text-xs italic">
+        <p>Terima kasih atas kunjungan Anda!</p>
+      </div>
+    </div>
+
+    <div
+      id="modal-pelunasan-checkin"
+      class="fixed inset-0 bg-black bg-opacity-70 hidden items-center justify-center z-[70] no-print"
+    >
+      <div
+        class="bg-white w-full max-w-sm rounded-xl shadow-2xl overflow-hidden"
+      >
+        <div
+          class="bg-blue-600 px-6 py-4 flex justify-between items-center text-white"
+        >
+          <h3 class="font-bold text-lg">Pelunasan & Check-In</h3>
+          <button
+            onclick="toggleModal('modal-pelunasan-checkin')"
+            class="hover:text-red-300 text-xl"
+          >
+            &times;
+          </button>
+        </div>
+        <form onsubmit="submitPelunasanCheckIn(event)" class="p-6 space-y-4">
+          <input type="hidden" id="pelunasanResId" /><input
+            type="hidden"
+            id="pelunasanSisa"
+          />
+          <div class="bg-gray-100 p-4 rounded-lg space-y-2">
+            <div class="flex justify-between text-sm text-gray-600 font-bold">
+              <span>Total Tagihan:</span><span id="pelTxtTotal">Rp 0</span>
+            </div>
+            <div
+              class="flex justify-between text-sm text-emerald-600 font-bold"
+            >
+              <span>Sudah DP:</span><span id="pelTxtDp">Rp 0</span>
+            </div>
+            <div
+              class="border-t border-gray-300 pt-2 flex justify-between text-lg font-bold text-red-600"
+            >
+              <span>Sisa Bayar:</span><span id="pelTxtSisa">Rp 0</span>
+            </div>
+          </div>
+          <button
+            type="submit"
+            class="w-full bg-blue-600 text-white font-bold py-3 rounded hover:bg-blue-700 mt-2 shadow"
+          >
+            Bayar Lunas & Check-In
+          </button>
+        </form>
+      </div>
+    </div>
+
+    <div
+      id="modal-pembayaran-kamar"
+      class="fixed inset-0 bg-black bg-opacity-70 hidden items-center justify-center z-[70] no-print"
+    >
+      <div
+        class="bg-white w-full max-w-sm rounded-xl shadow-2xl overflow-hidden"
+      >
+        <div
+          class="bg-slate-800 px-6 py-4 flex justify-between items-center text-white"
+        >
+          <h3 class="font-bold text-lg">Kasir Kamar</h3>
+          <button
+            onclick="toggleModal('modal-pembayaran-kamar')"
+            class="hover:text-red-300 text-xl"
+          >
+            &times;
+          </button>
+        </div>
+        <form onsubmit="submitPembayaranKamar(event)" class="p-6 space-y-4">
+          <input type="hidden" id="payResId" />
+          <div class="text-center bg-gray-100 p-4 rounded-lg">
+            <p class="text-sm text-gray-500 mb-1">Kekurangan Tagihan Kamar</p>
+            <h2 id="payAmountTxt" class="text-3xl font-bold">Rp 0</h2>
+            <input type="hidden" id="payAmount" />
+          </div>
+          <button
+            type="submit"
+            class="w-full bg-emerald-500 text-white font-bold py-3 rounded shadow"
+          >
+            Bayar Lunas & Check-Out
+          </button>
+        </form>
+      </div>
+    </div>
+
+    <div
+      id="modal-pembayaran-layanan"
+      class="fixed inset-0 bg-black bg-opacity-70 hidden items-center justify-center z-[70] no-print"
+    >
+      <div
+        class="bg-white w-full max-w-sm rounded-xl shadow-2xl overflow-hidden"
+      >
+        <div
+          class="bg-orange-500 px-6 py-4 flex justify-between items-center text-white"
+        >
+          <h3 class="font-bold text-lg">Kasir Layanan</h3>
+          <button
+            onclick="toggleModal('modal-pembayaran-layanan')"
+            class="hover:text-orange-200 text-xl"
+          >
+            &times;
+          </button>
+        </div>
+        <form onsubmit="submitPembayaranLayanan(event)" class="p-6 space-y-4">
+          <input type="hidden" id="paySrvId" /><input
+            type="hidden"
+            id="paySrvResId"
+          /><input type="hidden" id="paySrvNama" /><input
+            type="hidden"
+            id="paySrvHarga"
+          />
+          <div class="text-center bg-orange-50 p-4 rounded-lg">
+            <p
+              id="paySrvDescTxt"
+              class="text-sm text-orange-800 font-semibold mb-1"
+            >
+              Layanan
+            </p>
+            <h2 id="paySrvAmountTxt" class="text-3xl font-bold">Rp 0</h2>
+          </div>
+          <button
+            type="submit"
+            class="w-full bg-orange-500 text-white font-bold py-3 rounded shadow"
+          >
+            Proses Bayar Lunas
+          </button>
+        </form>
+      </div>
+    </div>
+
+    <div
+      id="modal-extend"
+      class="fixed inset-0 bg-black bg-opacity-70 hidden items-center justify-center z-[70] no-print"
+    >
+      <div
+        class="bg-white w-full max-w-md rounded-xl shadow-2xl overflow-hidden"
+      >
+        <div
+          class="bg-purple-600 px-6 py-4 flex justify-between items-center text-white"
+        >
+          <h3 class="font-bold text-lg">
+            <i class="fa-solid fa-calendar-plus mr-2"></i>Perpanjang Kamar
+          </h3>
+          <button
+            onclick="toggleModal('modal-extend')"
+            class="hover:text-purple-300 text-xl"
+          >
+            &times;
+          </button>
+        </div>
+        <form onsubmit="submitExtend(event)" class="p-6 space-y-4">
+          <input type="hidden" id="extResId" /><input
+            type="hidden"
+            id="extTipe"
+          />
+          <div class="flex justify-between border-b pb-2">
+            <span class="text-sm font-bold text-gray-600">ResID:</span
+            ><span id="txtExtResId" class="font-bold text-purple-600"
+              >#RES-000</span
+            >
+          </div>
+          <div class="grid grid-cols-2 gap-4">
+            <div>
+              <label class="block text-sm font-bold mb-1">Keluar Lama</label
+              ><input
+                type="date"
+                id="extTglLama"
+                class="w-full border rounded p-2 bg-gray-100"
+                readonly
+              />
+            </div>
+            <div>
+              <label class="block text-sm font-bold mb-1">Keluar Baru</label
+              ><input
+                type="date"
+                id="extTglBaru"
+                class="w-full border rounded p-2 border-purple-400"
+                required
+                onchange="hitungHargaExtend()"
+              />
+            </div>
+          </div>
+          <div>
+            <label class="block text-sm font-bold mb-1">Tambahan Biaya</label
+            ><input
+              type="number"
+              id="extTambahanBiaya"
+              class="w-full border rounded p-2 bg-gray-100 font-bold"
+              readonly
+              required
+            />
+          </div>
+          <button
+            type="submit"
+            class="w-full bg-purple-600 text-white font-bold py-3 rounded hover:bg-purple-700 shadow"
+          >
+            Simpan Perpanjangan
+          </button>
+        </form>
+      </div>
+    </div>
+
+    <div
+      id="modal-pindah-kamar"
+      class="fixed inset-0 bg-black bg-opacity-70 hidden items-center justify-center z-[70] no-print"
+    >
+      <div
+        class="bg-white w-full max-w-lg rounded-xl shadow-2xl overflow-hidden"
+      >
+        <div
+          class="bg-indigo-600 px-6 py-4 flex justify-between items-center text-white"
+        >
+          <h3 class="font-bold text-lg">
+            <i class="fa-solid fa-right-left mr-2"></i>Pindah / Ganti Kamar
+          </h3>
+          <button
+            onclick="toggleModal('modal-pindah-kamar')"
+            class="hover:text-indigo-300 text-xl"
+          >
+            &times;
+          </button>
+        </div>
+        <form onsubmit="submitPindahKamar(event)" class="p-6 space-y-4">
+          <input type="hidden" id="pindahResId" /><input
+            type="hidden"
+            id="pindahRoomLama"
+          /><input type="hidden" id="pindahTipeLama" /><input
+            type="hidden"
+            id="pindahTglMasuk"
+          /><input type="hidden" id="pindahTglKeluar" />
+          <div
+            class="bg-gray-100 p-3 rounded-lg flex justify-between items-center border"
+          >
+            <div>
+              <div class="text-xs text-gray-500">Kamar Saat Ini</div>
+              <div class="font-bold text-gray-800" id="txtPindahLama">
+                Kamar 000 (Tipe)
+              </div>
+            </div>
+            <i class="fa-solid fa-arrow-right text-indigo-400 text-xl"></i>
+            <div class="text-right">
+              <div class="text-xs text-gray-500">Pindah Ke</div>
+              <select
+                id="pindahKamarBaru"
+                class="border rounded p-1 text-sm font-bold border-indigo-400"
+                required
+                onchange="hitungHargaPindah()"
+              >
+                <option value="">-- Pilih Kamar (READY) --</option>
+                <% readyRooms.forEach(rm => { %>
+                <option value="<%= rm.RoomID %>" data-tipe="<%= rm.Tipe %>">
+                  Kamar <%= rm.RoomID %> (<%= rm.Tipe %>)
+                </option>
+                <% }) %>
+              </select>
+            </div>
+          </div>
+          <div>
+            <label class="block text-sm font-bold mb-1"
+              >Status Perpindahan Biaya</label
+            >
+            <div
+              id="infoPindah"
+              class="text-sm bg-blue-50 p-2 border border-blue-200 rounded mb-2 text-gray-600 italic"
+            >
+              Pilih kamar baru untuk melihat status biaya.
+            </div>
+            <input
+              type="number"
+              id="pindahBiaya"
+              class="w-full border rounded p-2 bg-gray-100 font-bold text-lg"
+              readonly
+              required
+            />
+          </div>
+          <button
+            type="submit"
+            class="w-full bg-indigo-600 text-white font-bold py-3 rounded hover:bg-indigo-700 mt-4 shadow"
+          >
+            Proses Pindah Kamar
+          </button>
+        </form>
+      </div>
+    </div>
+
+    <!-- MODAL RESERVASI SMART (VERIFIKASI KTP) -->
+    <div id="modal-reservasi" class="fixed inset-0 bg-black bg-opacity-50 hidden items-center justify-center z-50 no-print">
+      <div class="bg-white w-full max-w-2xl rounded-xl shadow-2xl overflow-hidden">
+        <div class="bg-blue-600 px-6 py-4 flex justify-between items-center text-white">
+          <h3 class="font-bold text-lg"><i class="fa-solid fa-id-card mr-2"></i>Buat Reservasi (Verifikasi KTP)</h3>
+          <button onclick="toggleModal('modal-reservasi')" class="hover:text-red-300 text-xl">&times;</button>
+        </div>
+        <div class="p-6">
+            <!-- TAHAP 1: CARI NIK -->
+            <label class="block text-sm font-bold mb-2">Cari Data Tamu (Berdasarkan NIK)</label>
+            <div class="flex space-x-2 mb-4">
+                <input type="text" id="inputNikCari" class="w-full border-2 border-blue-400 rounded p-3 font-mono text-lg bg-blue-50" placeholder="Ketik 16 Digit NIK KTP..." maxlength="16">
+                <button onclick="cekNikFrontend()" class="bg-blue-600 hover:bg-blue-700 text-white px-6 font-bold rounded shadow transition"><i class="fa-solid fa-magnifying-glass"></i> Cek NIK</button>
+            </div>
+            
+            <!-- TAHAP 2: FORM LENGKAP (Awalnya Disembunyikan) -->
+            <form id="form-reservasi-lengkap" onsubmit="submitReservasiSmart(event)" class="space-y-4 hidden border-t-2 pt-4 border-dashed border-gray-300">
+                
+                <!-- Identitas Tamu -->
+                <div class="bg-gray-100 p-4 rounded-lg">
+                    <div class="flex justify-between items-center mb-3">
+                        <h4 class="font-bold text-gray-700">Data Identitas</h4>
+                        <span id="statusTamuLable" class="text-xs font-bold px-2 py-1 rounded"></span>
+                    </div>
+                    <input type="hidden" id="inputNikFinal">
+                    <div class="grid grid-cols-2 gap-4">
+                        <div>
+                            <label class="block text-xs font-bold text-gray-600 mb-1">Nama Lengkap</label>
+                            <input type="text" id="inputNamaTamu" class="w-full border border-gray-300 rounded p-2" required>
+                        </div>
+                        <div>
+                            <label class="block text-xs font-bold text-gray-600 mb-1">Nomor Kontak / WA</label>
+                            <input type="text" id="inputKontakTamu" class="w-full border border-gray-300 rounded p-2" required>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Detail Kamar -->
+                <div>
+                  <label class="block text-sm font-bold mb-1">Pilih Kamar (READY)</label>
+                  <select id="inputRoom" class="w-full border rounded p-2" required onchange="hitungHargaReservasi()">
+                    <option value="">-- Pilih Kamar --</option>
+                    <% readyRooms.forEach(rm => { %>
+                    <option value="<%= rm.RoomID %>" data-tipe="<%= rm.Tipe %>">Kamar <%= rm.RoomID %> (<%= rm.Tipe %>)</option>
+                    <% }) %>
+                  </select>
+                </div>
+                <div class="grid grid-cols-2 gap-4">
+                  <div>
+                    <label class="block text-sm font-bold mb-1">Jadwal Masuk</label>
+                    <input type="date" id="inputMasuk" class="w-full border rounded p-2" required onchange="hitungHargaReservasi()"/>
+                  </div>
+                  <div>
+                    <label class="block text-sm font-bold mb-1">Jadwal Keluar</label>
+                    <input type="date" id="inputKeluar" class="w-full border rounded p-2" required onchange="hitungHargaReservasi()"/>
+                  </div>
+                </div>
+                <div class="grid grid-cols-2 gap-4">
+                  <div>
+                    <label class="block text-sm font-bold mb-1">Total Harga</label>
+                    <input type="number" id="inputHarga" class="w-full border rounded p-2 bg-gray-200 font-bold" readonly required/>
+                  </div>
+                  <div>
+                    <label class="block text-sm font-bold text-emerald-600 mb-1">Bayar DP Awal</label>
+                    <input type="number" id="inputDp" class="w-full border rounded p-2 border-emerald-400"/>
+                  </div>
+                </div>
+                
+                <button type="submit" class="w-full bg-emerald-600 hover:bg-emerald-700 text-white font-bold py-3 rounded shadow mt-2">Simpan Registrasi & Reservasi</button>
+            </form>
+        </div>
+      </div>
+    </div>
+
+
+    <div id="modal-layanan-khusus" class="fixed inset-0 bg-black bg-opacity-50 hidden items-center justify-center z-50 no-print">
+        <div class="bg-white w-full max-w-lg rounded-xl shadow-2xl overflow-hidden">
+            <div class="bg-slate-700 px-6 py-4 flex justify-between items-center text-white">
+                <h3 class="font-bold text-lg" id="judulModalLayanan">Pesan Layanan</h3>
+                <button onclick="toggleModal('modal-layanan-khusus')" class="hover:text-red-300 text-xl">&times;</button>
+            </div>
+            <form onsubmit="submitLayananKhusus(event)" class="p-6 space-y-4">
+                <input type="hidden" id="inputLayananKategori">
+                
+                <div id="opsi-tipe-pelanggan" class="hidden">
+                    <label class="block text-sm font-bold mb-2">Tipe Pelanggan</label>
+                    <div class="flex space-x-4 mb-2">
+                        <label class="flex items-center"><input type="radio" name="tipePelanggan" value="HOTEL" class="mr-2" onchange="toggleTipePelanggan()" checked> Tamu Hotel (Kamar)</label>
+                        <label class="flex items-center"><input type="radio" name="tipePelanggan" value="WALKIN" class="mr-2" onchange="toggleTipePelanggan()"> Walk-in (Resto Saja)</label>
+                    </div>
+                </div>
+
+                <div id="area-tamu-hotel">
+                    <label class="block text-sm font-bold mb-1">Tamu Yang Memesan</label>
+                    <select id="inputLayananResId" class="w-full border rounded p-2" required>
+                        <option value="">-- Pilih Tamu Hotel --</option>
+                        <% activeRes.forEach(r => { %><option value="<%= r.ResID %>">Kamar <%= r.RoomID %> - <%= r.Nama_Tamu %></option><% }) %>
+                    </select>
+                </div>
+
+                <div id="area-tamu-walkin" class="hidden">
+                    <label class="block text-sm font-bold mb-1">Nomor Meja Restoran</label>
+                    <input type="text" id="inputLayananMeja" class="w-full border rounded p-2 bg-indigo-50 border-indigo-300" placeholder="Contoh: Meja 12">
+                </div>
+
+                <div>
+                    <label class="block text-sm font-bold mb-1">Pilih Menu</label>
+                    <select id="inputLayananMenu" class="w-full border rounded p-2" required onchange="setHargaMenuLayanan()">
+                        <option value="" data-harga="0">-- Pilih Menu --</option>
+                    </select>
+                </div>
+                <div>
+                    <label class="block text-sm font-bold mb-1">Harga</label>
+                    <input type="number" id="inputLayananHarga" class="w-full border rounded p-2 bg-gray-100" readonly required>
+                </div>
+                <button type="submit" class="w-full bg-slate-700 hover:bg-slate-800 text-white font-bold py-3 rounded shadow">Kirim Pesanan</button>
+            </form>
+        </div>
+    </div>
+
+    <script>
+      const hargaKamarMaster = {
+        Standard: 1000000,
+        Deluxe: 3000000,
+        Suite: 5000000,
+        Presidential: 10000000,
+      };
+
+      function openModalPindah(resId, roomLama, tipeLama, tglMasuk, tglKeluar) {
+        document.getElementById("pindahResId").value = resId;
+        document.getElementById("pindahRoomLama").value = roomLama;
+        document.getElementById("pindahTipeLama").value = tipeLama;
+        document.getElementById("pindahTglMasuk").value = tglMasuk;
+        document.getElementById("pindahTglKeluar").value = tglKeluar;
+        document.getElementById("txtPindahLama").innerText =
+          `Kamar ${roomLama} (${tipeLama})`;
+        document.getElementById("pindahKamarBaru").value = "";
+        document.getElementById("pindahBiaya").value = 0;
+        document.getElementById("infoPindah").innerHTML =
+          "Silakan pilih kamar baru untuk melihat status biaya.";
+        toggleModal("modal-pindah-kamar");
+      }
+      function hitungHargaPindah() {
+        const lamaTipe = document.getElementById("pindahTipeLama").value;
+        const selectBaru = document.getElementById("pindahKamarBaru");
+        const baruTipe =
+          selectBaru.options[selectBaru.selectedIndex]?.getAttribute(
+            "data-tipe",
+          );
+        const tMasuk = new Date(
+          document.getElementById("pindahTglMasuk").value,
+        );
+        const tKeluar = new Date(
+          document.getElementById("pindahTglKeluar").value,
+        );
+        if (baruTipe && !isNaN(tMasuk) && !isNaN(tKeluar)) {
+          const malam = (tKeluar - tMasuk) / (1000 * 3600 * 24);
+          const hargaLama = hargaKamarMaster[lamaTipe] || 0;
+          const hargaBaru = hargaKamarMaster[baruTipe] || 0;
+          let selisih = (hargaBaru - hargaLama) * malam;
+          if (selisih > 0) {
+            document.getElementById("pindahBiaya").value = selisih;
+            document.getElementById("infoPindah").innerHTML =
+              "<span class='text-red-500 font-bold'>Upgrade Kamar!</span> Ada tambahan biaya UNPAID.";
+          } else {
+            document.getElementById("pindahBiaya").value = 0;
+            document.getElementById("infoPindah").innerHTML =
+              "<span class='text-blue-500 font-bold'>Downgrade/Setara.</span> Tidak ada tambahan biaya.";
+          }
+        }
+      }
+      function submitPindahKamar(e) {
+        e.preventDefault();
+        const payload = {
+          resId: document.getElementById("pindahResId").value,
+          oldRoomId: document.getElementById("pindahRoomLama").value,
+          newRoomId: document.getElementById("pindahKamarBaru").value,
+          tambahanHarga: document.getElementById("pindahBiaya").value,
+        };
+        if (payload.newRoomId) {
+          fetchAPI("pindah_kamar", payload);
+        } else {
+          Swal.fire("Oops", "Pilih kamar baru!", "warning");
+        }
+      }
+
+      function hitungHargaReservasi() {
+        const tglMasuk = new Date(document.getElementById("inputMasuk").value);
+        const tglKeluar = new Date(
+          document.getElementById("inputKeluar").value,
+        );
+        const roomSelect = document.getElementById("inputRoom");
+        const tipeKamar =
+          roomSelect.options[roomSelect.selectedIndex]?.getAttribute(
+            "data-tipe",
+          );
+        if (
+          !isNaN(tglMasuk) &&
+          !isNaN(tglKeluar) &&
+          tglKeluar > tglMasuk &&
+          tipeKamar
+        ) {
+          const selisihHari = (tglKeluar - tglMasuk) / (1000 * 3600 * 24);
+          const hargaPermalam = hargaKamarMaster[tipeKamar] || 0;
+          document.getElementById("inputHarga").value =
+            selisihHari * hargaPermalam;
+        } else {
+          document.getElementById("inputHarga").value = "";
+        }
+      }
+      function openModalExtend(resId, tipe, tglLamaRaw) {
+        document.getElementById("extResId").value = resId;
+        document.getElementById("extTipe").value = tipe;
+        document.getElementById("extTglLama").value = tglLamaRaw;
+        document.getElementById("extTglBaru").min = tglLamaRaw;
+        document.getElementById("extTambahanBiaya").value = 0;
+        toggleModal("modal-extend");
+      }
+      function hitungHargaExtend() {
+        const lama = new Date(document.getElementById("extTglLama").value);
+        const baru = new Date(document.getElementById("extTglBaru").value);
+        const tipe = document.getElementById("extTipe").value;
+        if (!isNaN(lama) && !isNaN(baru) && baru > lama) {
+          const selisihHari = (baru - lama) / (1000 * 3600 * 24);
+          const hargaPermalam = hargaKamarMaster[tipe] || 0;
+          document.getElementById("extTambahanBiaya").value =
+            selisihHari * hargaPermalam;
+        } else {
+          document.getElementById("extTambahanBiaya").value = 0;
+        }
+      }
+      function submitExtend(e) {
+        e.preventDefault();
+        const payload = {
+          resId: document.getElementById("extResId").value,
+          tglBaru: document.getElementById("extTglBaru").value,
+          tambahanHarga: document.getElementById("extTambahanBiaya").value,
+        };
+        if (payload.tambahanHarga > 0) {
+          fetchAPI("perpanjang_kamar", payload);
+        } else {
+          Swal.fire("Oops", "Pilih tanggal baru yang valid!", "warning");
+        }
+      }
+
+      function exportKeExcel(tableId, namaFile) {
+        let csv = [];
+        let rows = document.querySelectorAll("#" + tableId + " tr");
+        for (let i = 0; i < rows.length; i++) {
+          let row = [],
+            cols = rows[i].querySelectorAll("td, th");
+          for (let j = 0; j < cols.length - 1; j++) {
+            row.push(
+              '"' +
+                cols[j].innerText.replace(/"/g, '""').replace(/\n/g, " - ") +
+                '"',
+            );
+          }
+          csv.push(row.join(","));
+        }
+        let csvFile = new Blob([csv.join("\n")], { type: "text/csv" });
+        let downloadLink = document.createElement("a");
+        downloadLink.download = namaFile + ".csv";
+        downloadLink.href = window.URL.createObjectURL(csvFile);
+        downloadLink.style.display = "none";
+        document.body.appendChild(downloadLink);
+        downloadLink.click();
+      }
+      function cariTamu() {
+        let input = document.getElementById("searchTamu").value.toUpperCase();
+        let table = document.getElementById("table-frontdesk");
+        let tr = table.getElementsByTagName("tr");
+        for (let i = 1; i < tr.length; i++) {
+          let tdResId = tr[i].getElementsByTagName("td")[0];
+          let tdNama = tr[i].getElementsByTagName("td")[1];
+          if (tdNama || tdResId) {
+            let txtValue =
+              (tdNama.textContent || tdNama.innerText) +
+              " " +
+              (tdResId.textContent || tdResId.innerText);
+            tr[i].style.display =
+              txtValue.toUpperCase().indexOf(input) > -1 ? "" : "none";
+          }
+        }
+      }
+      async function loadMongoLogs() {
+        const container = document.getElementById("mongo-log-container");
+        container.innerHTML = "Memuat data dari MongoDB...";
+        try {
+          const response = await fetch(`http://${window.location.hostname}:3001/api/logs`);
+          const logs = await response.json();
+          container.innerHTML = "";
+          if (logs.length === 0)
+            container.innerHTML = "Belum ada rekaman audit log.";
+          logs.forEach((log) => {
+            const time = new Date(log.waktu_eksekusi).toLocaleString("id-ID");
+            const el = document.createElement("div");
+            el.className = "mb-2 border-b border-gray-700 pb-2";
+            el.innerHTML = `<span class="text-blue-400">[${time}]</span> <span class="text-yellow-400 font-bold">EVENT: ${log.topik.toUpperCase()}</span> <br><span class="text-gray-400">Payload: ${JSON.stringify(log.data_transaksi)}</span>`;
+            container.appendChild(el);
+          });
+        } catch (e) {
+          container.innerHTML =
+            "<span class='text-red-500'>Worker Mati!</span>";
+        }
+      }
+      // ==========================================
+      // PERBAIKAN: Cetak Struk Langsung Download PDF
+      // ==========================================
+      function cetakStruk(
+        invId,
+        nama,
+        kamar,
+        tipe,
+        deskripsi,
+        total,
+        waktuBayar,
+      ) {
+        // 1. Isi data ke dalam template HTML struk
+        document.getElementById("struk-id").innerText = invId;
+        document.getElementById("struk-nama").innerText = nama;
+        document.getElementById("struk-kamar").innerText = kamar;
+        document.getElementById("struk-tipe").innerText = tipe;
+        document.getElementById("struk-deskripsi").innerText = deskripsi;
+        document.getElementById("struk-harga").innerText =
+          "Rp " + Number(total).toLocaleString("id-ID");
+        document.getElementById("struk-total").innerText =
+          "Rp " + Number(total).toLocaleString("id-ID");
+        let formatWaktu = waktuBayar
+          ? new Date(waktuBayar).toLocaleString("id-ID")
+          : new Date().toLocaleString("id-ID");
+        document.getElementById("struk-tgl-bayar").innerText = formatWaktu;
+
+        // 2. Munculkan elemen struk sebentar biar bisa difoto sama sistem
+        const areaStruk = document.getElementById("area-cetak-struk");
+        areaStruk.classList.remove("hidden");
+
+        // 3. Konfigurasi kualitas dan ukuran PDF
+        const opt = {
+          margin: 0.2, // Margin kertas
+          filename: `Invoice_${invId}_${nama}.pdf`, // Nama file otomatis
+          image: { type: "jpeg", quality: 0.98 }, // Kualitas foto
+          html2canvas: { scale: 2, useCORS: true }, // Scale 2 biar teksnya tajam dan gak pecah
+          jsPDF: { unit: "in", format: "a5", orientation: "portrait" }, // Format A5 cocok untuk invoice hotel
+        };
+
+        // 4. Proses convert HTML ke PDF lalu download
+        Swal.fire({
+          title: "Menyiapkan PDF...",
+          text: "Mohon tunggu",
+          allowOutsideClick: false,
+          didOpen: () => {
+            Swal.showLoading();
+          },
+        });
+
+        html2pdf()
+          .set(opt)
+          .from(areaStruk)
+          .save()
+          .then(() => {
+            // 5. Setelah berhasil didownload, sembunyikan lagi elemen struknya
+            areaStruk.classList.add("hidden");
+            Swal.close(); // Tutup loading
+          })
+          .catch((err) => {
+            Swal.fire("Gagal!", "Gagal membuat file PDF", "error");
+            areaStruk.classList.add("hidden");
+          });
+      }
+      function showView(viewId) {
+        document.querySelectorAll(".menu-view").forEach((v) => {
+          v.classList.remove("block");
+          v.classList.add("hidden");
+        });
+        document.getElementById("view-" + viewId).classList.remove("hidden");
+        document.getElementById("view-" + viewId).classList.add("block");
+        document.querySelectorAll(".nav-link").forEach((l) => {
+          l.classList.remove("bg-blue-600", "text-white", "border-slate-600");
+          l.classList.add("text-gray-300");
+        });
+        if (viewId === "arsitektur") {
+          document
+            .getElementById("nav-" + viewId)
+            .classList.remove("text-gray-300");
+          document
+            .getElementById("nav-" + viewId)
+            .classList.add(
+              "bg-slate-700",
+              "text-emerald-300",
+              "border-slate-600",
+            );
+          loadMongoLogs();
+        } else {
+          document
+            .getElementById("nav-" + viewId)
+            .classList.remove("text-gray-300");
+          document
+            .getElementById("nav-" + viewId)
+            .classList.add("bg-blue-600", "text-white");
+          const areaStatistik = document.getElementById(
+            "area-statistik-global",
+          );
+          if (areaStatistik) {
+            if (viewId === "dashboard") {
+              areaStatistik.style.display = "block"; // Munculkan saat klik Dashboard
+            } else {
+              areaStatistik.style.display = "none"; // Gaibkan saat klik menu lain
+            }
+          }
+        }
+      }
+      function toggleModal(modalId) {
+        const modal = document.getElementById(modalId);
+        modal.classList.toggle("hidden");
+        modal.classList.toggle("modal-active");
+      }
+
+      // ==========================================
+      // FITUR BARU: AUTO-REDIRECT TAMPILAN SESUAI PERAN
+      // ==========================================
+      window.addEventListener("DOMContentLoaded", (event) => {
+        const peranAktif = "<%= staf.Peran %>";
+        if (peranAktif === "HOUSEKEEPING") showView("housekeeping");
+        else if (peranAktif === "KOKI") showView("dapur");
+        else if (peranAktif === "WAITERS") showView("waiters");
+        else if (peranAktif === "TERAPIS") showView("spa");
+        else if (peranAktif === "LAUNDRY") showView("laundry");
+        else if (peranAktif === "KASIR")
+          showView("resto"); // Kasir ngurus F&B Resto & Manajemen
+        else showView("dashboard");
+      });
+
+      // ========================================================
+      // PERBAIKAN: Fungsi API Induk + Pelatuk Auto-Reload Massal
+      // ========================================================
+      async function fetchAPI(endpoint, payloadData) {
+        Swal.fire({
+          title: "Memproses...",
+          text: "Mohon tunggu sebentar",
+          allowOutsideClick: false,
+          didOpen: () => {
+            Swal.showLoading();
+          },
+        });
+        try {
+          const response = await fetch(`http://${window.location.hostname}:3001/api/${endpoint}`,
+            {
+              method: "POST",
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify(payloadData),
+            },
+          );
+          const result = await response.json();
+
+          if (response.ok) {
+            // --- PELATUK AUTO-LOAD BALANCING HOUSEKEEPING ---
+            if (endpoint === "checkout" && payloadData.roomId) {
+                await fetch('/auto_assign_hk', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ roomId: payloadData.roomId }) });
+            } else if (endpoint === "pindah_kamar" && payloadData.oldRoomId) {
+                await fetch('/auto_assign_hk', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ roomId: payloadData.oldRoomId }) });
+            }
+
+            socket.emit("trigger_notif_global", {
+              judul: "Pembaruan Data",
+              pesan: "Ada aksi baru, memuat ulang...",
+              ikon: "info",
+              autoRefresh: true // <--- INI YANG AKAN MEMICU window.location.reload() DI LAYAR LAIN
+            });
+
+            Swal.fire({
+              icon: "success",
+              title: "Berhasil!",
+              text: result.message,
+              showConfirmButton: true,
+              confirmButtonColor: "#3085d6",
+            }).then(() => {
+              window.location.reload();
+            });
+          } else {
+            Swal.fire({
+              icon: "error",
+              title: "Gagal!",
+              text: result.error || "Terjadi kesalahan.",
+            });
+          }
+        } catch (error) {
+          Swal.fire({
+            icon: "error",
+            title: "Error Sistem",
+            text: "API Worker Mati atau tidak merespon!",
+          });
+        }
+      }
+
+      function openModalPelunasan(resId, totalTagihan, sudahDP) {
+        let sisa = Number(totalTagihan) - Number(sudahDP);
+        document.getElementById("pelunasanResId").value = resId;
+        document.getElementById("pelunasanSisa").value = sisa;
+        document.getElementById("pelTxtTotal").innerText =
+          "Rp " + Number(totalTagihan).toLocaleString("id-ID");
+        document.getElementById("pelTxtDp").innerText =
+          "Rp " + Number(sudahDP).toLocaleString("id-ID");
+        document.getElementById("pelTxtSisa").innerText =
+          "Rp " + Number(sisa).toLocaleString("id-ID");
+        toggleModal("modal-pelunasan-checkin");
+      }
+      function submitPelunasanCheckIn(e) {
+        e.preventDefault();
+        const payload = {
+          resId: document.getElementById("pelunasanResId").value,
+          sisaBayar: document.getElementById("pelunasanSisa").value,
+        };
+        fetchAPI("pelunasan_checkin", payload);
+      }
+
+      function apiCheckOut(resId, roomId) {
+        Swal.fire({
+          title: "Check-Out Kamar?",
+          text: "Pastikan tamu sudah siap checkout.",
+          icon: "warning",
+          showCancelButton: true,
+          confirmButtonColor: "#3085d6",
+          cancelButtonColor: "#d33",
+          confirmButtonText: "Ya, Check-Out!",
+        }).then((result) => {
+          if (result.isConfirmed) {
+            // Kita kirim roomId juga biar bisa ditangkap sama pelatuk HK
+            fetchAPI("checkout", { resId: resId, roomId: roomId });
+          }
+        });
+      }
+
+      // PERBAIKAN: Fungsi Selesai Bersih sekarang memakai RoomID (biar kamar sisa pindahan bisa dibersihkan)
+      function apiSelesaiBersih(roomId, resId) {
+        Swal.fire({
+          title: "Kamar Sudah Bersih?",
+          text: `Kamar ${roomId} akan ditandai READY.`,
+          icon: "question",
+          showCancelButton: true,
+          confirmButtonColor: "#10b981",
+          cancelButtonColor: "#d33",
+          confirmButtonText: "Ya, Tandai Bersih",
+        }).then((result) => {
+          if (result.isConfirmed) {
+            fetchAPI("selesai_bersih", { roomId: roomId, resId: resId });
+          }
+        });
+      }
+
+      function openModalBayarKamar(resId, harga) {
+        document.getElementById("payResId").value = resId;
+        document.getElementById("payAmount").value = harga || 0;
+        document.getElementById("payAmountTxt").innerText =
+          "Rp " + Number(harga || 0).toLocaleString("id-ID");
+        toggleModal("modal-pembayaran-kamar");
+      }
+      async function submitPembayaranKamar(e) {
+        e.preventDefault();
+        const resId = document.getElementById("payResId").value;
+        const amount = document.getElementById("payAmount").value;
+        Swal.fire({
+          title: "Memproses Pembayaran...",
+          allowOutsideClick: false,
+          didOpen: () => {
+            Swal.showLoading();
+          },
+        });
+        try {
+          const payRes = await fetch(`http://${window.location.hostname}:3001/api/pembayaran`, {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+              resId: resId,
+              tipeTransaksi: "KAMAR",
+              deskripsi: "Sewa Kamar",
+              amount: amount,
+            }),
+          });
+          if (payRes.ok) {
+            fetchAPI("checkout", { resId: resId });
+          } else {
+            Swal.fire("Gagal!", "Pembayaran gagal diproses", "error");
+          }
+        } catch (e) {
+          Swal.fire("Error!", "Koneksi terputus", "error");
+        }
+      }
+
+      function openModalBayarLayanan(serviceId, resId, namaLayanan, harga) {
+        document.getElementById("paySrvId").value = serviceId;
+        document.getElementById("paySrvResId").value = resId;
+        document.getElementById("paySrvNama").value = namaLayanan;
+        document.getElementById("paySrvHarga").value = harga;
+        document.getElementById("paySrvDescTxt").innerText =
+          "Layanan: " + namaLayanan;
+        document.getElementById("paySrvAmountTxt").innerText =
+          "Rp " + Number(harga).toLocaleString("id-ID");
+        toggleModal("modal-pembayaran-layanan");
+      }
+      async function submitPembayaranLayanan(e) {
+        e.preventDefault();
+        const serviceId = document.getElementById("paySrvId").value;
+        const resId = document.getElementById("paySrvResId").value;
+        const nama = document.getElementById("paySrvNama").value;
+        const harga = document.getElementById("paySrvHarga").value;
+
+        Swal.fire({ title: "Memproses Pembayaran...", allowOutsideClick: false, didOpen: () => { Swal.showLoading(); } });
+
+        try {
+            // Cek apakah ini tamu Walk-in (tanpa resId)
+            if (!resId || resId === 'null') {
+                const payRes = await fetch('/bayar_resto_langsung', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ serviceId, namaLayanan: nama, harga }) });
+                if(payRes.ok) {
+                  socket.emit("trigger_notif_global", { autoRefresh: true });
+                  
+                  
+                   Swal.fire("Lunas!", "Pembayaran Walk-in selesai", "success").then(()=> window.location.reload()); }
+            } else {
+                // Pembayaran tamu hotel masuk ke tagihan
+                const payRes = await fetch(`http://${window.location.hostname}:3001/api/pembayaran`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ resId: resId, serviceId: serviceId, tipeTransaksi: "LAYANAN", deskripsi: nama, amount: harga }) });
+                if (payRes.ok) { fetchAPI("pesanan_selesai", { serviceId: serviceId }); } else { Swal.fire("Gagal!", "Pembayaran layanan gagal", "error"); }
+            }
+        } catch (e) { Swal.fire("Error!", "Koneksi terputus", "error"); }
+      }
+
+
+      const daftarMenuLayanan = JSON.parse(
+        `<%- JSON.stringify(serviceMenu) %>`,
+      );
+
+      function openModalLayananKhusus(kategori, judulStr) {
+            document.getElementById('judulModalLayanan').innerText = 'Pesan ' + judulStr;
+            document.getElementById('inputLayananKategori').value = kategori;
+            
+            // Munculin opsi Walk-in cuma kalau pesen Restoran (KOKI)
+            const opsiTipe = document.getElementById('opsi-tipe-pelanggan');
+            if(kategori === 'KOKI') { opsiTipe.classList.remove('hidden'); } 
+            else { opsiTipe.classList.add('hidden'); document.querySelector('input[name="tipePelanggan"][value="HOTEL"]').click(); }
+
+            const menuSelect = document.getElementById('inputLayananMenu');
+            menuSelect.innerHTML = '<option value="" data-harga="0">-- Pilih Menu --</option>'; 
+            const menuFiltered = daftarMenuLayanan.filter(m => m.kategori === kategori);
+            menuFiltered.forEach(m => {
+                const opt = document.createElement('option'); opt.value = m.nama_layanan; opt.setAttribute('data-harga', m.harga); opt.innerText = m.nama_layanan; menuSelect.appendChild(opt);
+            });
+            document.getElementById('inputLayananHarga').value = "";
+            toggleModal('modal-layanan-khusus');
+        }
+
+        function toggleTipePelanggan() {
+            const tipe = document.querySelector('input[name="tipePelanggan"]:checked').value;
+            if (tipe === 'HOTEL') {
+                document.getElementById('area-tamu-hotel').classList.remove('hidden'); document.getElementById('area-tamu-walkin').classList.add('hidden');
+                document.getElementById('inputLayananResId').required = true; document.getElementById('inputLayananMeja').required = false;
+            } else {
+                document.getElementById('area-tamu-hotel').classList.add('hidden'); document.getElementById('area-tamu-walkin').classList.remove('hidden');
+                document.getElementById('inputLayananResId').required = false; document.getElementById('inputLayananMeja').required = true;
+            }
+        }
+
+      function setHargaMenuLayanan() {
+        const select = document.getElementById("inputLayananMenu");
+        document.getElementById("inputLayananHarga").value =
+          select.options[select.selectedIndex].getAttribute("data-harga");
+      }
+
+      async function submitLayananKhusus(e) { 
+            e.preventDefault(); 
+            const kategori = document.getElementById('inputLayananKategori').value;
+            const tipe = document.querySelector('input[name="tipePelanggan"]:checked').value;
+            const resId = document.getElementById('inputLayananResId').value;
+            const nomorMeja = document.getElementById('inputLayananMeja').value;
+            const namaLayanan = document.getElementById('inputLayananMenu').value;
+            const harga = document.getElementById('inputLayananHarga').value;
+            const staffId = document.getElementById('currentStafId').innerText;
+
+            if (kategori === 'KOKI' && tipe === 'WALKIN') {
+                // Jalur khusus tamu non-hotel (Walkin)
+                Swal.fire({ title: 'Memproses...', allowOutsideClick: false, didOpen: () => { Swal.showLoading(); }});
+                try {
+                    const res = await fetch('/pesan_resto', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ resId: null, nomorMeja, namaLayanan, harga, staffId }) });
+                    if(res.ok) {
+                      
+                      socket.emit("trigger_notif_global", { autoRefresh: true });
+                       Swal.fire('Berhasil!', 'Pesanan Meja dikirim', 'success').then(() => window.location.reload()); }
+                } catch(err) { Swal.fire('Gagal', 'Error sistem', 'error'); }
+            } else {
+                // Jalur tamu hotel normal
+                fetchAPI('layanan', { resId, namaLayanan, harga, staffId }); 
+            }
+        }
+
+        // VARIABEL SAKTI: Narik data database tamu ke memori Browser
+      const tamuDB = JSON.parse(`<%- JSON.stringify(guests) %>`);
+
+      function cekNikFrontend() {
+          const nikInput = document.getElementById('inputNikCari').value;
+          
+          if(nikInput.length < 16) {
+              Swal.fire('Format KTP Salah', 'NIK wajib terdiri dari 16 digit angka!', 'warning');
+              return;
+          }
+          
+          // Cari apakah NIK udah ada di database
+          const tamuDitemukan = tamuDB.find(g => g.NIK === nikInput);
+          
+          // Kunci NIK buat disubmit nanti
+          document.getElementById('inputNikFinal').value = nikInput;
+          
+          // Munculin form reservasinya
+          document.getElementById('form-reservasi-lengkap').classList.remove('hidden');
+
+          const labelStatus = document.getElementById('statusTamuLable');
+          const inputNama = document.getElementById('inputNamaTamu');
+          const inputKontak = document.getElementById('inputKontakTamu');
+
+          if(tamuDitemukan) {
+              // SKENARIO A: TAMU LAMA (AUTO-FILL & KUNCI)
+              labelStatus.innerHTML = '<i class="fa-solid fa-check-circle mr-1"></i>Tamu Lama Ditemukan';
+              labelStatus.className = 'text-xs font-bold px-2 py-1 rounded bg-green-100 text-green-700';
+              
+              inputNama.value = tamuDitemukan.Nama_Tamu;
+              inputNama.readOnly = true;
+              inputNama.classList.add('bg-gray-200');
+              
+              inputKontak.value = tamuDitemukan.Kontak;
+              inputKontak.readOnly = true;
+              inputKontak.classList.add('bg-gray-200');
+          } else {
+              // SKENARIO B: TAMU BARU (KOSONGKAN & MINTA ISI)
+              labelStatus.innerHTML = '<i class="fa-solid fa-user-plus mr-1"></i>Tamu Baru (Wajib Isi)';
+              labelStatus.className = 'text-xs font-bold px-2 py-1 rounded bg-blue-100 text-blue-700';
+              
+              inputNama.value = '';
+              inputNama.readOnly = false;
+              inputNama.classList.remove('bg-gray-200');
+              inputNama.focus(); // Arahkan kursor langsung ke nama
+              
+              inputKontak.value = '';
+              inputKontak.readOnly = false;
+              inputKontak.classList.remove('bg-gray-200');
+          }
+      }
+
+      function submitReservasiSmart(e) {
+        e.preventDefault();
+        const dpVal = document.getElementById("inputDp").value;
+        fetchAPI("reservasi_smart", {
+          resId: "#RES-" + Math.floor(Math.random() * 90000 + 10000),
+          nik: document.getElementById("inputNikFinal").value,
+          namaTamu: document.getElementById("inputNamaTamu").value,
+          kontak: document.getElementById("inputKontakTamu").value,
+          roomId: document.getElementById("inputRoom").value,
+          tglMasuk: document.getElementById("inputMasuk").value,
+          tglKeluar: document.getElementById("inputKeluar").value,
+          hargaKamar: document.getElementById("inputHarga").value,
+          dpAmount: dpVal ? dpVal : 0,
+        });
+      }
+
+      // ==========================================
+      // FITUR BARU 2: RENDER GRAFIK CHART.JS
+      // ==========================================
+      window.addEventListener("DOMContentLoaded", (event) => {
+        // 1. Ambil data mentah dari Backend Node.js ke format JSON Browser
+        const dataKamar = JSON.parse(`<%- JSON.stringify(rooms) %>`);
+        const dataInvoice = JSON.parse(`<%- JSON.stringify(invoices) %>`);
+
+        // --- A. GRAFIK DONAT (STATUS KAMAR) ---
+        let countReady = 0,
+          countOccupied = 0,
+          countDirty = 0;
+        dataKamar.forEach((k) => {
+          if (k.Status === "READY") countReady++;
+          else if (k.Status === "OCCUPIED") countOccupied++;
+          else countDirty++; // Gabungan Dirty & Cleaning
+        });
+
+        const ctxKamar = document.getElementById("chartKamar").getContext("2d");
+        new Chart(ctxKamar, {
+          type: "doughnut",
+          data: {
+            labels: ["READY (Siap)", "OCCUPIED (Terisi)", "DIRTY (Kotor)"],
+            datasets: [
+              {
+                data: [countReady, countOccupied, countDirty],
+                backgroundColor: ["#10b981", "#3b82f6", "#ef4444"], // Hijau, Biru, Merah
+                borderWidth: 0,
+                hoverOffset: 4,
+              },
+            ],
+          },
+          options: { responsive: true, maintainAspectRatio: false },
+        });
+
+        // --- B. GRAFIK GARIS (TREN PENDAPATAN HARIAN) ---
+        // Kelompokkan pendapatan berdasarkan tanggal bayar / dibuat
+        const pendapatanPerHari = {};
+        dataInvoice.forEach((inv) => {
+          if (inv.Dibayar > 0) {
+            // Ambil tanggal format YYYY-MM-DD
+            const tgl = new Date(inv.Waktu_Bayar || inv.Waktu_Dibuat)
+              .toISOString()
+              .split("T")[0];
+            if (!pendapatanPerHari[tgl]) pendapatanPerHari[tgl] = 0;
+            pendapatanPerHari[tgl] += Number(inv.Dibayar);
+          }
+        });
+
+        // Urutkan tanggal dari yang terlama ke terbaru
+        const labelTanggal = Object.keys(pendapatanPerHari).sort();
+        const dataNominal = labelTanggal.map((tgl) => pendapatanPerHari[tgl]);
+
+        const ctxPendapatan = document
+          .getElementById("chartPendapatan")
+          .getContext("2d");
+        new Chart(ctxPendapatan, {
+          type: "line",
+          data: {
+            labels: labelTanggal, // Sumbu X (Tanggal)
+            datasets: [
+              {
+                label: "Pendapatan (Rp)",
+                data: dataNominal, // Sumbu Y (Uang)
+                borderColor: "#10b981",
+                backgroundColor: "rgba(16, 185, 129, 0.2)", // Hijau transparan
+                borderWidth: 3,
+                fill: true,
+                tension: 0.4, // Bikin garisnya melengkung elegan (nggak kaku)
+              },
+            ],
+          },
+          options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            scales: { y: { beginAtZero: true } },
+            plugins: { legend: { display: false } }, // Sembunyiin legenda biar bersih
+          },
+        });
+      });
+
+      // ==========================================
+      // --- SOCKET.IO PENDENGAR (TOA GLOBAL) ---
+      // ==========================================
+      const socket = io();
+
+socket.on("notif_realtime", (data) => { 
+    // JIKA ADA SINYAL AUTOREFRESH DARI AKUN LAIN
+    if (data.autoRefresh === true) {
+        window.location.reload(); // <--- INI KODENYA! Layar akan otomatis ke-refresh
+    } else {
+        // JIKA CUMA NOTIF BIASA TANPA RELOAD
+        Swal.fire({ 
+            toast: true, 
+            position: "top-end", 
+            showConfirmButton: false, 
+            timer: 3000, 
+            icon: data.ikon, 
+            title: data.judul, 
+            text: data.pesan 
+        }); 
+    }
+});
+
+      // Fungsi untuk estafet status F&B (Resto -> Koki -> Waiters -> Bayar)
+      async function updateStatusServiceEstafet(serviceId, newStatus) {
+        const stafId = document.getElementById("currentStafId").innerText;
+        Swal.fire({
+          title: "Memproses...",
+          allowOutsideClick: false,
+          didOpen: () => {
+            Swal.showLoading();
+          },
+        });
+
+        try {
+          const response = await fetch("/update_service_status", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ serviceId, newStatus, stafId }),
+          });
+
+          const result = await response.json();
+          if (response.ok) {
+
+
+            socket.emit("trigger_notif_global", { autoRefresh: true });
+
+            Swal.fire("Berhasil!", result.message, "success").then(() =>
+              window.location.reload(),
+            );
+          } else {
+            Swal.fire("Gagal!", result.error, "error");
+          }
+        } catch (err) {
+          Swal.fire("Error!", "Gagal menghubungi server.", "error");
+        }
+      }
+    </script>
+
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  </body>
+</html>

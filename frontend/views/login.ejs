@@ -1,0 +1,131 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Login Staf - StayPrime Hotel</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+    <style> .modal-active { display: flex !important; } </style>
+</head>
+<body class="bg-gray-100 flex items-center justify-center h-screen relative">
+
+    <div class="bg-white p-8 rounded-xl shadow-lg w-full max-w-md z-10">
+        <div class="text-center mb-8">
+            <h1 class="text-3xl font-bold text-blue-600">StayPrime</h1>
+            <p class="text-gray-500 mt-2">Sistem Manajemen Hotel Terdistribusi</p>
+        </div>
+
+        <form action="/login" method="POST">
+            <div class="mb-5">
+                <label for="stafId" class="block text-gray-700 font-semibold mb-2">ID Staf</label>
+                <input type="text" id="stafId" name="stafId" placeholder="Contoh: MGR01" required 
+                       class="w-full px-4 py-3 border rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 transition">
+            </div>
+
+            <div class="mb-6">
+                <label for="password" class="block text-gray-700 font-semibold mb-2">Password</label>
+                <input type="password" id="password" name="password" placeholder="Masukkan sandi..." required 
+                       class="w-full px-4 py-3 border rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 transition">
+            </div>
+
+            <button type="submit" class="w-full bg-blue-600 text-white font-bold py-3 px-4 rounded-lg hover:bg-blue-700 focus:outline-none focus:ring-4 focus:ring-blue-300 transition duration-300 mb-4">
+                Masuk ke Sistem
+            </button>
+        </form>
+
+        <div class="text-center border-t pt-4 mt-2">
+            <button onclick="toggleModal('modal-add-staff')" class="text-sm text-gray-500 hover:text-blue-600 font-semibold transition">
+                <i class="fa-solid fa-user-plus mr-1"></i> Tambah Staf Baru (Admin Only)
+            </button>
+        </div>
+
+        <% if (typeof error !== 'undefined' && error) { %>
+            <div class="mt-4 p-3 bg-red-100 text-red-700 border border-red-400 rounded-lg text-center text-sm font-bold">
+                <%= error %>
+            </div>
+        <% } %>
+    </div>
+
+    <div id="modal-add-staff" class="fixed inset-0 bg-black bg-opacity-70 hidden items-center justify-center z-50">
+        <div class="bg-white w-full max-w-md rounded-xl shadow-2xl overflow-hidden">
+            <div class="bg-gray-800 px-6 py-4 flex justify-between items-center text-white">
+                <h3 class="font-bold text-lg">Registrasi Staf (Manager/Admin)</h3>
+                <button onclick="toggleModal('modal-add-staff')" class="hover:text-red-300 text-xl">&times;</button>
+            </div>
+            <form onsubmit="submitNewStaff(event)" class="p-6 space-y-4">
+                <div class="bg-red-50 p-3 rounded border border-red-200">
+                    <label class="block text-sm font-bold text-red-700 mb-1">Master Key Admin</label>
+                    <input type="password" id="inputMasterKey" class="w-full border rounded p-2 focus:ring-2 focus:ring-red-400" placeholder="Masukkan kunci rahasia..." required>
+                </div>
+                <div class="grid grid-cols-2 gap-4">
+                    <div>
+                        <label class="block text-sm font-bold mb-1">ID Staf Baru</label>
+                        <input type="text" id="inputNewId" class="w-full border rounded p-2" placeholder="Contoh: KSR02" required>
+                    </div>
+                    <div>
+                        <label class="block text-sm font-bold mb-1">Peran</label>
+                        <select id="inputPeran" class="w-full border rounded p-2" required>
+                            <option value="RESEPSIONIS">Resepsionis</option>
+                            <option value="KASIR">Kasir</option>
+                            <option value="HOUSEKEEPING">Housekeeping</option>
+                            <option value="KOKI">Koki</option>
+                            <option value="WAITERS">Waiters</option>
+                            <option value="TERAPIS">Terapis</option>
+                            <option value="LAUNDRY">Laundry</option>
+                            <option value="MANAGER">Manager</option>
+                        </select>
+                    </div>
+                </div>
+                <div>
+                    <label class="block text-sm font-bold mb-1">Nama Lengkap</label>
+                    <input type="text" id="inputNama" class="w-full border rounded p-2" required>
+                </div>
+                <div>
+                    <label class="block text-sm font-bold mb-1">Password Staf</label>
+                    <input type="password" id="inputNewPassword" class="w-full border rounded p-2" required>
+                </div>
+                <button type="submit" class="w-full bg-gray-800 text-white font-bold py-3 rounded mt-2 hover:bg-black">Buat Akun Staf</button>
+            </form>
+        </div>
+    </div>
+
+    <script>
+        function toggleModal(modalId) {
+            const modal = document.getElementById(modalId);
+            modal.classList.toggle('hidden');
+            modal.classList.toggle('modal-active');
+        }
+
+        async function submitNewStaff(e) {
+            e.preventDefault();
+            const payload = {
+                masterKey: document.getElementById('inputMasterKey').value,
+                stafId: document.getElementById('inputNewId').value,
+                nama: document.getElementById('inputNama').value,
+                peran: document.getElementById('inputPeran').value,
+                password: document.getElementById('inputNewPassword').value
+            };
+
+            Swal.fire({ title: 'Memverifikasi...', allowOutsideClick: false, didOpen: () => { Swal.showLoading(); }});
+
+            try {
+                const response = await fetch('/add_staff', {
+                    method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload)
+                });
+                const result = await response.json();
+                
+                if (response.ok) {
+                    Swal.fire('Berhasil!', result.message, 'success').then(() => {
+                        window.location.reload();
+                    });
+                } else {
+                    Swal.fire('Akses Ditolak / Gagal', result.error, 'error');
+                }
+            } catch (err) {
+                Swal.fire('Error', 'Server tidak merespon', 'error');
+            }
+        }
+    </script>
+</body>
+</html>

@@ -1,0 +1,103 @@
+1. Daftar Tamu (Registrasi)
+http://localhost:3001/api/register
+{
+  "namaTamu": "Fajar Niskala",
+  "kontak": "8908980809"
+}
+
+========================================
+2. Reservasi Kamar
+http://localhost:3001/api/reservasi
+
+{
+  "resId": "#RES-200",
+  "guestId": "GUEST-101",
+  "roomId": "105",
+  "tglMasuk": "2026-06-20",
+  "tglKeluar": "2026-06-22",
+  "hargaKamar": 1000000
+}
+
+==========================================
+3. Check-In
+http://localhost:3001/api/check_in
+
+{
+  "resId": "#RES-200"
+}
+
+===========================================
+4. Pesan Layanan (F&B/Spa/Laundry)
+http://localhost:3001/api/layanan
+
+{ "resId": "#RES-2030", 
+  "namaLayanan": "Laundry Express", 
+  "harga": 50000, 
+  "staffId": "HK01" 
+}
+
+// Order
+{
+  "resId": "#RES-2030",
+  "namaLayanan": "Nasi Goreng Spesial",
+  "harga": 450000,
+  "waiterId": "WTR02" 
+}
+
+// Konfirmasi Masak
+http://localhost:3001/api/konfirmasi_masak
+{
+  "serviceId": 24 
+}
+
+// Antar Pesanan
+http://localhost:3001/api/antar_pesanan
+{ "serviceId": 26, 
+  "staffId": "HK01" 
+}
+
+// Pesanan Selesai
+http://localhost:3001/api/pesanan_selesai
+{
+  "serviceId": 24 
+}
+
+=================================================
+5. Pembayaran
+http://localhost:3001/api/pembayaran
+
+// Layanan
+{
+  "resId": "#RES-2030",
+  "serviceId": 23,
+  "tipeTransaksi": "LAYANAN",
+  "deskripsi": "Pembayaran Spa Paket Lengkap",
+  "amount": 3000000
+}
+
+// Kamar
+{
+  "resId": "#RES-2030",
+  "tipeTransaksi": "KAMAR",
+  "deskripsi": "Pembayaran Kamar 2 Malam",
+  "amount": 6000000
+}
+
+
+======================================================
+6. Checkout
+http://localhost:3001/api/checkout
+
+{
+  "resId": "#RES-200"
+}
+
+===================================================
+7. Selesai Bersih (Housekeeping)
+http://localhost:3001/api/selesai_bersih
+
+{
+  "resId": "#RES-200"
+}
+
+===================================================

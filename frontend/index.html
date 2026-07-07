@@ -1,0 +1,3142 @@
+<!doctype html>
+<html lang="id">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>StayPrime - Event-Driven Hotel System</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link
+      rel="stylesheet"
+      href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css"
+    />
+    <style>
+      ::-webkit-scrollbar {
+        width: 6px;
+      }
+      ::-webkit-scrollbar-track {
+        background: #f1f1f1;
+      }
+      ::-webkit-scrollbar-thumb {
+        background: #c1c1c1;
+        border-radius: 10px;
+      }
+      ::-webkit-scrollbar-thumb:hover {
+        background: #a8a8a8;
+      }
+
+      /* Animasi untuk Modal */
+      .modal-fade-in {
+        animation: fadeIn 0.2s ease-out forwards;
+      }
+      @keyframes fadeIn {
+        from {
+          opacity: 0;
+          transform: scale(0.95);
+        }
+        to {
+          opacity: 1;
+          transform: scale(1);
+        }
+      }
+    </style>
+  </head>
+  <body
+    class="bg-gray-100 font-sans leading-normal tracking-normal flex h-screen overflow-hidden"
+  >
+    <div
+      class="w-64 bg-slate-800 text-white flex flex-col hidden md:flex z-10 shadow-xl"
+    >
+      <div
+        class="flex items-center justify-center h-20 border-b border-slate-700"
+      >
+        <h1 class="text-2xl font-bold text-yellow-500">
+          <i class="fa-solid fa-hotel mr-2"></i> StayPrime
+        </h1>
+      </div>
+
+      <nav class="flex-1 px-4 py-6 space-y-2" id="sidebar-nav">
+        <button
+          id="nav-dashboard"
+          onclick="showView('dashboard')"
+          class="nav-link w-full flex items-center px-4 py-3 bg-blue-600 text-white rounded-lg transition-colors shadow-lg"
+        >
+          <i class="fa-solid fa-chart-pie w-6 text-left"></i> Dashboard Utama
+        </button>
+        <button
+          id="nav-frontdesk"
+          onclick="showView('frontdesk')"
+          class="nav-link w-full flex items-center px-4 py-3 text-gray-300 hover:bg-slate-700 hover:text-white rounded-lg transition-colors"
+        >
+          <i class="fa-solid fa-bell-concierge w-6 text-left"></i> Front Desk
+        </button>
+        <button
+          id="nav-housekeeping"
+          onclick="showView('housekeeping')"
+          class="nav-link w-full flex items-center px-4 py-3 text-gray-300 hover:bg-slate-700 hover:text-white rounded-lg transition-colors"
+        >
+          <i class="fa-solid fa-broom w-6 text-left"></i> Housekeeping
+        </button>
+        <button
+          id="nav-fb"
+          onclick="showView('fb')"
+          class="nav-link w-full flex items-center px-4 py-3 text-gray-300 hover:bg-slate-700 hover:text-white rounded-lg transition-colors"
+        >
+          <i class="fa-solid fa-utensils w-6 text-left"></i> Layanan F&B
+        </button>
+        <button
+          id="nav-manajemen"
+          onclick="showView('manajemen')"
+          class="nav-link w-full flex items-center px-4 py-3 text-gray-300 hover:bg-slate-700 hover:text-white rounded-lg transition-colors"
+        >
+          <i class="fa-solid fa-chart-line w-6 text-left"></i> Manajemen
+        </button>
+      </nav>
+      <div
+        class="p-4 border-t border-slate-700 text-xs text-slate-400 text-center"
+      >
+        Kafka Cluster: <span class="text-green-400 font-bold">ONLINE</span
+        ><br />
+        Node: 192.168.1.101
+      </div>
+    </div>
+
+    <div class="flex-1 flex flex-col h-screen overflow-hidden">
+      <header
+        class="flex items-center justify-between px-6 py-4 bg-white border-b border-gray-200 z-10 shadow-sm"
+      >
+        <div
+          class="flex items-center bg-gray-100 rounded-lg px-3 py-2 w-1/3 border border-gray-200"
+        >
+          <i class="fa-solid fa-search text-gray-400"></i>
+          <input
+            type="text"
+            placeholder="Cari ResID, Nama Tamu, atau Kamar..."
+            class="bg-transparent border-none outline-none ml-2 w-full text-sm text-gray-700"
+          />
+        </div>
+
+        <div class="flex items-center space-x-4">
+          <button
+            class="relative p-2 text-gray-500 hover:text-blue-600 transition"
+          >
+            <i class="fa-solid fa-bell text-xl"></i>
+            <span
+              class="absolute top-0 right-0 inline-flex items-center justify-center px-2 py-1 text-xs font-bold leading-none text-white transform translate-x-1/4 -translate-y-1/4 bg-red-600 rounded-full"
+              >3</span
+            >
+          </button>
+
+          <div
+            class="flex items-center space-x-3 border-l pl-4 border-gray-300"
+          >
+            <div
+              class="w-8 h-8 rounded-full bg-slate-800 text-white flex items-center justify-center font-bold"
+            >
+              A
+            </div>
+            <span class="text-sm font-medium text-gray-700">Admin</span>
+          </div>
+        </div>
+      </header>
+
+      <main
+        class="flex-1 overflow-x-hidden overflow-y-auto bg-slate-50 p-6 relative"
+      >
+        <!-- MODAL: Kamar Tersedia (12 Kamar) -->
+        <div
+          id="modal-kamar-tersedia"
+          class="fixed inset-0 z-50 flex items-center justify-center bg-black bg-opacity-50 hidden"
+        >
+          <div
+            class="bg-white rounded-xl shadow-2xl w-11/12 md:w-1/2 lg:w-1/3 max-h-[80vh] flex flex-col modal-fade-in"
+          >
+            <div
+              class="flex justify-between items-center px-6 py-4 border-b border-gray-200"
+            >
+              <h3 class="text-lg font-bold text-gray-800">
+                <i class="fa-solid fa-door-open text-green-500 mr-2"></i> 12
+                Kamar Tersedia (READY)
+              </h3>
+              <button
+                onclick="closeModalKamar()"
+                class="text-gray-400 hover:text-red-500 transition"
+              >
+                <i class="fa-solid fa-xmark text-xl"></i>
+              </button>
+            </div>
+            <div class="p-6 overflow-y-auto flex-1">
+              <ul class="space-y-3">
+                <li
+                  class="flex justify-between items-center bg-green-50 p-3 rounded-lg border border-green-200"
+                >
+                  <span class="font-bold text-gray-800 text-lg">Kamar 405</span
+                  ><span
+                    class="text-sm font-semibold uppercase px-2 py-1 rounded bg-slate-100 text-slate-600 border border-slate-200"
+                    >Standard</span
+                  >
+                </li>
+                <li
+                  class="flex justify-between items-center bg-green-50 p-3 rounded-lg border border-green-200"
+                >
+                  <span class="font-bold text-gray-800 text-lg">Kamar 406</span
+                  ><span
+                    class="text-sm font-semibold uppercase px-2 py-1 rounded bg-slate-100 text-slate-600 border border-slate-200"
+                    >Standard</span
+                  >
+                </li>
+                <li
+                  class="flex justify-between items-center bg-green-50 p-3 rounded-lg border border-green-200"
+                >
+                  <span class="font-bold text-gray-800 text-lg">Kamar 407</span
+                  ><span
+                    class="text-sm font-semibold uppercase px-2 py-1 rounded bg-slate-100 text-slate-600 border border-slate-200"
+                    >Standard</span
+                  >
+                </li>
+                <li
+                  class="flex justify-between items-center bg-green-50 p-3 rounded-lg border border-green-200"
+                >
+                  <span class="font-bold text-gray-800 text-lg">Kamar 408</span
+                  ><span
+                    class="text-sm font-semibold uppercase px-2 py-1 rounded bg-slate-100 text-slate-600 border border-slate-200"
+                    >Standard</span
+                  >
+                </li>
+                <li
+                  class="flex justify-between items-center bg-green-50 p-3 rounded-lg border border-green-200"
+                >
+                  <span class="font-bold text-gray-800 text-lg">Kamar 409</span
+                  ><span
+                    class="text-sm font-semibold uppercase px-2 py-1 rounded bg-blue-100 text-blue-700 border border-blue-200"
+                    >Deluxe</span
+                  >
+                </li>
+                <li
+                  class="flex justify-between items-center bg-green-50 p-3 rounded-lg border border-green-200"
+                >
+                  <span class="font-bold text-gray-800 text-lg">Kamar 410</span
+                  ><span
+                    class="text-sm font-semibold uppercase px-2 py-1 rounded bg-blue-100 text-blue-700 border border-blue-200"
+                    >Deluxe</span
+                  >
+                </li>
+                <li
+                  class="flex justify-between items-center bg-green-50 p-3 rounded-lg border border-green-200"
+                >
+                  <span class="font-bold text-gray-800 text-lg">Kamar 501</span
+                  ><span
+                    class="text-sm font-semibold uppercase px-2 py-1 rounded bg-blue-100 text-blue-700 border border-blue-200"
+                    >Deluxe</span
+                  >
+                </li>
+                <li
+                  class="flex justify-between items-center bg-green-50 p-3 rounded-lg border border-green-200"
+                >
+                  <span class="font-bold text-gray-800 text-lg">Kamar 502</span
+                  ><span
+                    class="text-sm font-semibold uppercase px-2 py-1 rounded bg-blue-100 text-blue-700 border border-blue-200"
+                    >Deluxe</span
+                  >
+                </li>
+                <li
+                  class="flex justify-between items-center bg-green-50 p-3 rounded-lg border border-green-200"
+                >
+                  <span class="font-bold text-gray-800 text-lg">Kamar 503</span
+                  ><span
+                    class="text-sm font-semibold uppercase px-2 py-1 rounded bg-purple-100 text-purple-700 border border-purple-200"
+                    >Suite</span
+                  >
+                </li>
+                <li
+                  class="flex justify-between items-center bg-green-50 p-3 rounded-lg border border-green-200"
+                >
+                  <span class="font-bold text-gray-800 text-lg">Kamar 504</span
+                  ><span
+                    class="text-sm font-semibold uppercase px-2 py-1 rounded bg-purple-100 text-purple-700 border border-purple-200"
+                    >Suite</span
+                  >
+                </li>
+                <li
+                  class="flex justify-between items-center bg-green-50 p-3 rounded-lg border border-green-200"
+                >
+                  <span class="font-bold text-gray-800 text-lg">Kamar 505</span
+                  ><span
+                    class="text-sm font-semibold uppercase px-2 py-1 rounded bg-purple-100 text-purple-700 border border-purple-200"
+                    >Suite</span
+                  >
+                </li>
+                <li
+                  class="flex justify-between items-center bg-green-50 p-3 rounded-lg border border-green-200"
+                >
+                  <span class="font-bold text-gray-800 text-lg">Kamar 506</span
+                  ><span
+                    class="text-sm font-semibold uppercase px-2 py-1 rounded bg-amber-100 text-amber-700 border border-amber-200"
+                    >Presidential</span
+                  >
+                </li>
+              </ul>
+            </div>
+            <div
+              class="px-6 py-4 border-t border-gray-200 bg-gray-50 rounded-b-xl text-right"
+            >
+              <button
+                onclick="closeModalKamar()"
+                class="bg-gray-600 hover:bg-gray-700 text-white font-bold py-2 px-6 rounded shadow transition"
+              >
+                Tutup
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <!-- MODAL: Kamar Terbooking (38 Kamar) -->
+        <div
+          id="modal-kamar-terbooking"
+          class="fixed inset-0 z-50 flex items-center justify-center bg-black bg-opacity-50 hidden"
+        >
+          <div
+            class="bg-white rounded-xl shadow-2xl w-11/12 md:w-1/2 lg:w-1/3 max-h-[80vh] flex flex-col modal-fade-in"
+          >
+            <div
+              class="flex justify-between items-center px-6 py-4 border-b border-gray-200"
+            >
+              <h3 class="text-lg font-bold text-gray-800">
+                <i class="fa-solid fa-bed text-orange-500 mr-2"></i> 38 Status
+                Kamar Aktif
+              </h3>
+              <button
+                onclick="closeModalTerbooking()"
+                class="text-gray-400 hover:text-red-500 transition"
+              >
+                <i class="fa-solid fa-xmark text-xl"></i>
+              </button>
+            </div>
+            <div class="p-6 overflow-y-auto flex-1">
+              <ul class="space-y-3">
+                <!-- Sedang Dibersihkan (3) -->
+                <li
+                  class="flex justify-between items-center bg-yellow-50 p-3 rounded-lg border border-yellow-200"
+                >
+                  <span class="font-bold text-gray-800 text-lg">Kamar 101</span
+                  ><span
+                    class="text-xs font-semibold text-yellow-700 bg-yellow-200 px-2 py-1 rounded"
+                    >Sedang Dibersihkan</span
+                  >
+                </li>
+                <li
+                  class="flex justify-between items-center bg-yellow-50 p-3 rounded-lg border border-yellow-200"
+                >
+                  <span class="font-bold text-gray-800 text-lg">Kamar 105</span
+                  ><span
+                    class="text-xs font-semibold text-yellow-700 bg-yellow-200 px-2 py-1 rounded"
+                    >Sedang Dibersihkan</span
+                  >
+                </li>
+                <li
+                  class="flex justify-between items-center bg-yellow-50 p-3 rounded-lg border border-yellow-200"
+                >
+                  <span class="font-bold text-gray-800 text-lg">Kamar 401</span
+                  ><span
+                    class="text-xs font-semibold text-yellow-700 bg-yellow-200 px-2 py-1 rounded"
+                    >Sedang Dibersihkan</span
+                  >
+                </li>
+
+                <!-- Menunggu Check-In (5) -->
+                <li
+                  class="flex justify-between items-center bg-orange-50 p-3 rounded-lg border border-orange-200"
+                >
+                  <span class="font-bold text-gray-800 text-lg">Kamar 102</span
+                  ><span
+                    class="text-xs font-semibold text-orange-700 bg-orange-200 px-2 py-1 rounded"
+                    >Menunggu Check-in</span
+                  >
+                </li>
+                <li
+                  class="flex justify-between items-center bg-orange-50 p-3 rounded-lg border border-orange-200"
+                >
+                  <span class="font-bold text-gray-800 text-lg">Kamar 110</span
+                  ><span
+                    class="text-xs font-semibold text-orange-700 bg-orange-200 px-2 py-1 rounded"
+                    >Menunggu Check-in</span
+                  >
+                </li>
+                <li
+                  class="flex justify-between items-center bg-orange-50 p-3 rounded-lg border border-orange-200"
+                >
+                  <span class="font-bold text-gray-800 text-lg">Kamar 205</span
+                  ><span
+                    class="text-xs font-semibold text-orange-700 bg-orange-200 px-2 py-1 rounded"
+                    >Menunggu Check-in</span
+                  >
+                </li>
+                <li
+                  class="flex justify-between items-center bg-orange-50 p-3 rounded-lg border border-orange-200"
+                >
+                  <span class="font-bold text-gray-800 text-lg">Kamar 302</span
+                  ><span
+                    class="text-xs font-semibold text-orange-700 bg-orange-200 px-2 py-1 rounded"
+                    >Menunggu Check-in</span
+                  >
+                </li>
+                <li
+                  class="flex justify-between items-center bg-orange-50 p-3 rounded-lg border border-orange-200"
+                >
+                  <span class="font-bold text-gray-800 text-lg">Kamar 310</span
+                  ><span
+                    class="text-xs font-semibold text-orange-700 bg-orange-200 px-2 py-1 rounded"
+                    >Menunggu Check-in</span
+                  >
+                </li>
+
+                <!-- Terisi (30) -->
+                <li
+                  class="flex justify-between items-center bg-blue-50 p-3 rounded-lg border border-blue-200"
+                >
+                  <span class="font-bold text-gray-800 text-lg">Kamar 103</span
+                  ><span
+                    class="text-xs font-semibold text-blue-700 bg-blue-200 px-2 py-1 rounded"
+                    >Terisi</span
+                  >
+                </li>
+                <li
+                  class="flex justify-between items-center bg-blue-50 p-3 rounded-lg border border-blue-200"
+                >
+                  <span class="font-bold text-gray-800 text-lg">Kamar 104</span
+                  ><span
+                    class="text-xs font-semibold text-blue-700 bg-blue-200 px-2 py-1 rounded"
+                    >Terisi</span
+                  >
+                </li>
+                <li
+                  class="flex justify-between items-center bg-blue-50 p-3 rounded-lg border border-blue-200"
+                >
+                  <span class="font-bold text-gray-800 text-lg">Kamar 106</span
+                  ><span
+                    class="text-xs font-semibold text-blue-700 bg-blue-200 px-2 py-1 rounded"
+                    >Terisi</span
+                  >
+                </li>
+                <li
+                  class="flex justify-between items-center bg-blue-50 p-3 rounded-lg border border-blue-200"
+                >
+                  <span class="font-bold text-gray-800 text-lg">Kamar 107</span
+                  ><span
+                    class="text-xs font-semibold text-blue-700 bg-blue-200 px-2 py-1 rounded"
+                    >Terisi</span
+                  >
+                </li>
+                <li
+                  class="flex justify-between items-center bg-blue-50 p-3 rounded-lg border border-blue-200"
+                >
+                  <span class="font-bold text-gray-800 text-lg">Kamar 108</span
+                  ><span
+                    class="text-xs font-semibold text-blue-700 bg-blue-200 px-2 py-1 rounded"
+                    >Terisi</span
+                  >
+                </li>
+                <li
+                  class="flex justify-between items-center bg-blue-50 p-3 rounded-lg border border-blue-200"
+                >
+                  <span class="font-bold text-gray-800 text-lg">Kamar 109</span
+                  ><span
+                    class="text-xs font-semibold text-blue-700 bg-blue-200 px-2 py-1 rounded"
+                    >Terisi</span
+                  >
+                </li>
+                <li
+                  class="flex justify-between items-center bg-blue-50 p-3 rounded-lg border border-blue-200"
+                >
+                  <span class="font-bold text-gray-800 text-lg">Kamar 201</span
+                  ><span
+                    class="text-xs font-semibold text-blue-700 bg-blue-200 px-2 py-1 rounded"
+                    >Terisi</span
+                  >
+                </li>
+                <li
+                  class="flex justify-between items-center bg-blue-50 p-3 rounded-lg border border-blue-200"
+                >
+                  <span class="font-bold text-gray-800 text-lg">Kamar 202</span
+                  ><span
+                    class="text-xs font-semibold text-blue-700 bg-blue-200 px-2 py-1 rounded"
+                    >Terisi</span
+                  >
+                </li>
+                <li
+                  class="flex justify-between items-center bg-blue-50 p-3 rounded-lg border border-blue-200"
+                >
+                  <span class="font-bold text-gray-800 text-lg">Kamar 203</span
+                  ><span
+                    class="text-xs font-semibold text-blue-700 bg-blue-200 px-2 py-1 rounded"
+                    >Terisi</span
+                  >
+                </li>
+                <li
+                  class="flex justify-between items-center bg-blue-50 p-3 rounded-lg border border-blue-200"
+                >
+                  <span class="font-bold text-gray-800 text-lg">Kamar 204</span
+                  ><span
+                    class="text-xs font-semibold text-blue-700 bg-blue-200 px-2 py-1 rounded"
+                    >Terisi</span
+                  >
+                </li>
+                <li
+                  class="flex justify-between items-center bg-blue-50 p-3 rounded-lg border border-blue-200"
+                >
+                  <span class="font-bold text-gray-800 text-lg">Kamar 206</span
+                  ><span
+                    class="text-xs font-semibold text-blue-700 bg-blue-200 px-2 py-1 rounded"
+                    >Terisi</span
+                  >
+                </li>
+                <li
+                  class="flex justify-between items-center bg-blue-50 p-3 rounded-lg border border-blue-200"
+                >
+                  <span class="font-bold text-gray-800 text-lg">Kamar 207</span
+                  ><span
+                    class="text-xs font-semibold text-blue-700 bg-blue-200 px-2 py-1 rounded"
+                    >Terisi</span
+                  >
+                </li>
+                <li
+                  class="flex justify-between items-center bg-blue-50 p-3 rounded-lg border border-blue-200"
+                >
+                  <span class="font-bold text-gray-800 text-lg">Kamar 208</span
+                  ><span
+                    class="text-xs font-semibold text-blue-700 bg-blue-200 px-2 py-1 rounded"
+                    >Terisi</span
+                  >
+                </li>
+                <li
+                  class="flex justify-between items-center bg-blue-50 p-3 rounded-lg border border-blue-200"
+                >
+                  <span class="font-bold text-gray-800 text-lg">Kamar 209</span
+                  ><span
+                    class="text-xs font-semibold text-blue-700 bg-blue-200 px-2 py-1 rounded"
+                    >Terisi</span
+                  >
+                </li>
+                <li
+                  class="flex justify-between items-center bg-blue-50 p-3 rounded-lg border border-blue-200"
+                >
+                  <span class="font-bold text-gray-800 text-lg">Kamar 210</span
+                  ><span
+                    class="text-xs font-semibold text-blue-700 bg-blue-200 px-2 py-1 rounded"
+                    >Terisi</span
+                  >
+                </li>
+                <li
+                  class="flex justify-between items-center bg-blue-50 p-3 rounded-lg border border-blue-200"
+                >
+                  <span class="font-bold text-gray-800 text-lg">Kamar 211</span
+                  ><span
+                    class="text-xs font-semibold text-blue-700 bg-blue-200 px-2 py-1 rounded"
+                    >Terisi</span
+                  >
+                </li>
+                <li
+                  class="flex justify-between items-center bg-blue-50 p-3 rounded-lg border border-blue-200"
+                >
+                  <span class="font-bold text-gray-800 text-lg">Kamar 212</span
+                  ><span
+                    class="text-xs font-semibold text-blue-700 bg-blue-200 px-2 py-1 rounded"
+                    >Terisi</span
+                  >
+                </li>
+                <li
+                  class="flex justify-between items-center bg-blue-50 p-3 rounded-lg border border-blue-200"
+                >
+                  <span class="font-bold text-gray-800 text-lg">Kamar 301</span
+                  ><span
+                    class="text-xs font-semibold text-blue-700 bg-blue-200 px-2 py-1 rounded"
+                    >Terisi</span
+                  >
+                </li>
+                <li
+                  class="flex justify-between items-center bg-blue-50 p-3 rounded-lg border border-blue-200"
+                >
+                  <span class="font-bold text-gray-800 text-lg">Kamar 303</span
+                  ><span
+                    class="text-xs font-semibold text-blue-700 bg-blue-200 px-2 py-1 rounded"
+                    >Terisi</span
+                  >
+                </li>
+                <li
+                  class="flex justify-between items-center bg-blue-50 p-3 rounded-lg border border-blue-200"
+                >
+                  <span class="font-bold text-gray-800 text-lg">Kamar 304</span
+                  ><span
+                    class="text-xs font-semibold text-blue-700 bg-blue-200 px-2 py-1 rounded"
+                    >Terisi</span
+                  >
+                </li>
+                <li
+                  class="flex justify-between items-center bg-blue-50 p-3 rounded-lg border border-blue-200"
+                >
+                  <span class="font-bold text-gray-800 text-lg">Kamar 305</span
+                  ><span
+                    class="text-xs font-semibold text-blue-700 bg-blue-200 px-2 py-1 rounded"
+                    >Terisi</span
+                  >
+                </li>
+                <li
+                  class="flex justify-between items-center bg-blue-50 p-3 rounded-lg border border-blue-200"
+                >
+                  <span class="font-bold text-gray-800 text-lg">Kamar 306</span
+                  ><span
+                    class="text-xs font-semibold text-blue-700 bg-blue-200 px-2 py-1 rounded"
+                    >Terisi</span
+                  >
+                </li>
+                <li
+                  class="flex justify-between items-center bg-blue-50 p-3 rounded-lg border border-blue-200"
+                >
+                  <span class="font-bold text-gray-800 text-lg">Kamar 307</span
+                  ><span
+                    class="text-xs font-semibold text-blue-700 bg-blue-200 px-2 py-1 rounded"
+                    >Terisi</span
+                  >
+                </li>
+                <li
+                  class="flex justify-between items-center bg-blue-50 p-3 rounded-lg border border-blue-200"
+                >
+                  <span class="font-bold text-gray-800 text-lg">Kamar 308</span
+                  ><span
+                    class="text-xs font-semibold text-blue-700 bg-blue-200 px-2 py-1 rounded"
+                    >Terisi</span
+                  >
+                </li>
+                <li
+                  class="flex justify-between items-center bg-blue-50 p-3 rounded-lg border border-blue-200"
+                >
+                  <span class="font-bold text-gray-800 text-lg">Kamar 309</span
+                  ><span
+                    class="text-xs font-semibold text-blue-700 bg-blue-200 px-2 py-1 rounded"
+                    >Terisi</span
+                  >
+                </li>
+                <li
+                  class="flex justify-between items-center bg-blue-50 p-3 rounded-lg border border-blue-200"
+                >
+                  <span class="font-bold text-gray-800 text-lg">Kamar 402</span
+                  ><span
+                    class="text-xs font-semibold text-blue-700 bg-blue-200 px-2 py-1 rounded"
+                    >Terisi</span
+                  >
+                </li>
+                <li
+                  class="flex justify-between items-center bg-blue-50 p-3 rounded-lg border border-blue-200"
+                >
+                  <span class="font-bold text-gray-800 text-lg">Kamar 403</span
+                  ><span
+                    class="text-xs font-semibold text-blue-700 bg-blue-200 px-2 py-1 rounded"
+                    >Terisi</span
+                  >
+                </li>
+                <li
+                  class="flex justify-between items-center bg-blue-50 p-3 rounded-lg border border-blue-200"
+                >
+                  <span class="font-bold text-gray-800 text-lg">Kamar 404</span
+                  ><span
+                    class="text-xs font-semibold text-blue-700 bg-blue-200 px-2 py-1 rounded"
+                    >Terisi</span
+                  >
+                </li>
+                <li
+                  class="flex justify-between items-center bg-blue-50 p-3 rounded-lg border border-blue-200"
+                >
+                  <span class="font-bold text-gray-800 text-lg">Kamar 507</span
+                  ><span
+                    class="text-xs font-semibold text-blue-700 bg-blue-200 px-2 py-1 rounded"
+                    >Terisi</span
+                  >
+                </li>
+                <li
+                  class="flex justify-between items-center bg-blue-50 p-3 rounded-lg border border-blue-200"
+                >
+                  <span class="font-bold text-gray-800 text-lg">Kamar 508</span
+                  ><span
+                    class="text-xs font-semibold text-blue-700 bg-blue-200 px-2 py-1 rounded"
+                    >Terisi</span
+                  >
+                </li>
+              </ul>
+            </div>
+            <div
+              class="px-6 py-4 border-t border-gray-200 bg-gray-50 rounded-b-xl text-right"
+            >
+              <button
+                onclick="closeModalTerbooking()"
+                class="bg-gray-600 hover:bg-gray-700 text-white font-bold py-2 px-6 rounded shadow transition"
+              >
+                Tutup
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <div id="view-dashboard" class="menu-view block">
+          <h2 class="text-2xl font-bold text-gray-800 mb-6">
+            Overview Operasional
+          </h2>
+          <div
+            class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 mb-6"
+          >
+            <div
+              class="bg-white rounded-xl shadow-sm border border-gray-200 p-6 border-l-4 border-l-blue-500 hover:shadow-md transition"
+            >
+              <div class="text-sm text-gray-500 font-semibold mb-1">
+                Occupancy Rate
+              </div>
+              <div class="text-3xl font-bold text-gray-800">
+                78%
+                <span class="text-sm text-green-500"
+                  ><i class="fa-solid fa-arrow-up"></i> 5%</span
+                >
+              </div>
+            </div>
+
+            <div
+              onclick="openModalKamar()"
+              class="bg-white rounded-xl shadow-sm border border-gray-200 p-6 border-l-4 border-l-green-500 cursor-pointer hover:bg-green-50 hover:shadow-md transition group"
+            >
+              <div class="flex justify-between items-start">
+                <div>
+                  <div
+                    class="text-sm text-gray-500 font-semibold mb-1 group-hover:text-green-700 transition"
+                  >
+                    Kamar Tersedia (READY)
+                  </div>
+                  <div class="text-3xl font-bold text-gray-800">
+                    12
+                    <span class="text-sm font-normal text-gray-500"
+                      >dari 50 kamar</span
+                    >
+                  </div>
+                </div>
+                <div
+                  class="text-gray-300 group-hover:text-green-500 transition"
+                >
+                  <i class="fa-solid fa-hand-pointer text-xl"></i>
+                </div>
+              </div>
+              <div
+                class="text-xs text-green-600 mt-2 font-medium opacity-0 group-hover:opacity-100 transition"
+              >
+                Lihat Detail List Kamar →
+              </div>
+            </div>
+
+            <div
+              onclick="openModalTerbooking()"
+              class="bg-white rounded-xl shadow-sm border border-gray-200 p-6 border-l-4 border-l-orange-400 cursor-pointer hover:bg-orange-50 hover:shadow-md transition group"
+            >
+              <div class="flex justify-between items-start">
+                <div>
+                  <div
+                    class="text-sm text-gray-500 font-semibold mb-1 group-hover:text-orange-700 transition"
+                  >
+                    Kamar Terbooking
+                  </div>
+                  <div class="text-3xl font-bold text-gray-800">
+                    38
+                    <span class="text-sm font-normal text-gray-500">kamar</span>
+                  </div>
+                </div>
+                <div
+                  class="text-gray-300 group-hover:text-orange-500 transition"
+                >
+                  <i class="fa-solid fa-hand-pointer text-xl"></i>
+                </div>
+              </div>
+              <div
+                class="text-xs text-orange-600 mt-2 font-medium opacity-0 group-hover:opacity-100 transition"
+              >
+                Lihat Status List Kamar →
+              </div>
+            </div>
+
+            <div
+              class="bg-white rounded-xl shadow-sm border border-gray-200 p-6 border-l-4 border-l-purple-500 hover:shadow-md transition"
+            >
+              <div class="text-sm text-gray-500 font-semibold mb-1">
+                Event Kafka Hari Ini
+              </div>
+              <div class="text-3xl font-bold text-gray-800">
+                1,245
+                <span class="text-sm font-normal text-gray-500">messages</span>
+              </div>
+            </div>
+          </div>
+          <div
+            class="bg-blue-50 border border-blue-200 text-blue-800 rounded-lg p-4 text-sm"
+          >
+            <i class="fa-solid fa-info-circle mr-2"></i>
+            <strong>Arsitektur Info:</strong> Halaman Dashboard Utama ini
+            menarik data dari <strong>MySQL Replica (Laptop 3)</strong> untuk
+            mengurangi beban server utama.
+          </div>
+        </div>
+
+        <div id="view-frontdesk" class="menu-view hidden">
+          <h2 class="text-2xl font-bold text-gray-800 mb-2">
+            Front Desk (Resepsionis)
+          </h2>
+          <p class="text-sm text-gray-500 mb-6">
+            Memicu event ke topik: <code>check_in</code> dan
+            <code>checkout</code>
+          </p>
+          <div
+            class="bg-white rounded-xl shadow-sm border border-gray-200 overflow-hidden"
+          >
+            <div class="max-h-[65vh] overflow-y-auto relative">
+              <table class="min-w-full divide-y divide-gray-200">
+                <thead class="bg-gray-50 sticky top-0 z-10 shadow-sm">
+                  <tr>
+                    <th
+                      class="px-6 py-3 text-left text-xs font-bold text-gray-500 uppercase tracking-wider"
+                    >
+                      ResID
+                    </th>
+                    <th
+                      class="px-6 py-3 text-left text-xs font-bold text-gray-500 uppercase tracking-wider"
+                    >
+                      Nama Tamu
+                    </th>
+                    <th
+                      class="px-6 py-3 text-left text-xs font-bold text-gray-500 uppercase tracking-wider"
+                    >
+                      Kamar & Tipe
+                    </th>
+                    <th
+                      class="px-6 py-3 text-left text-xs font-bold text-gray-500 uppercase tracking-wider"
+                    >
+                      Status
+                    </th>
+                    <th
+                      class="px-6 py-3 text-right text-xs font-bold text-gray-500 uppercase tracking-wider"
+                    >
+                      Aksi
+                    </th>
+                  </tr>
+                </thead>
+                <tbody class="divide-y divide-gray-200 bg-white">
+                  <!-- 5 Kamar RESERVED / Menunggu Check-In -->
+                  <tr class="hover:bg-gray-50 transition">
+                    <td
+                      class="px-6 py-4 whitespace-nowrap text-sm font-bold text-gray-900"
+                    >
+                      #RES-101
+                    </td>
+                    <td
+                      class="px-6 py-4 whitespace-nowrap text-sm text-gray-700 font-medium"
+                    >
+                      Budi Santoso
+                    </td>
+                    <td class="px-6 py-4 whitespace-nowrap">
+                      <span class="font-bold text-gray-800 mr-2">102</span>
+                      <span
+                        class="px-2 py-1 text-[10px] uppercase font-bold rounded bg-slate-100 text-slate-600 border border-slate-200"
+                        >Standard</span
+                      >
+                    </td>
+                    <td class="px-6 py-4 whitespace-nowrap">
+                      <span
+                        class="px-3 py-1 text-xs font-bold rounded-full bg-yellow-100 text-yellow-800 border border-yellow-200"
+                        >RESERVED</span
+                      >
+                    </td>
+                    <td class="px-6 py-4 whitespace-nowrap text-right">
+                      <button
+                        class="bg-blue-600 hover:bg-blue-700 text-white py-1.5 px-4 rounded shadow text-xs font-semibold w-full max-w-[150px] transition"
+                      >
+                        Proses Check-In
+                      </button>
+                    </td>
+                  </tr>
+                  <tr class="hover:bg-gray-50 transition">
+                    <td
+                      class="px-6 py-4 whitespace-nowrap text-sm font-bold text-gray-900"
+                    >
+                      #RES-102
+                    </td>
+                    <td
+                      class="px-6 py-4 whitespace-nowrap text-sm text-gray-700 font-medium"
+                    >
+                      John Smith
+                    </td>
+                    <td class="px-6 py-4 whitespace-nowrap">
+                      <span class="font-bold text-gray-800 mr-2">110</span>
+                      <span
+                        class="px-2 py-1 text-[10px] uppercase font-bold rounded bg-slate-100 text-slate-600 border border-slate-200"
+                        >Standard</span
+                      >
+                    </td>
+                    <td class="px-6 py-4 whitespace-nowrap">
+                      <span
+                        class="px-3 py-1 text-xs font-bold rounded-full bg-yellow-100 text-yellow-800 border border-yellow-200"
+                        >RESERVED</span
+                      >
+                    </td>
+                    <td class="px-6 py-4 whitespace-nowrap text-right">
+                      <button
+                        class="bg-blue-600 hover:bg-blue-700 text-white py-1.5 px-4 rounded shadow text-xs font-semibold w-full max-w-[150px] transition"
+                      >
+                        Proses Check-In
+                      </button>
+                    </td>
+                  </tr>
+                  <tr class="hover:bg-gray-50 transition">
+                    <td
+                      class="px-6 py-4 whitespace-nowrap text-sm font-bold text-gray-900"
+                    >
+                      #RES-103
+                    </td>
+                    <td
+                      class="px-6 py-4 whitespace-nowrap text-sm text-gray-700 font-medium"
+                    >
+                      Yuki Takahashi
+                    </td>
+                    <td class="px-6 py-4 whitespace-nowrap">
+                      <span class="font-bold text-gray-800 mr-2">205</span>
+                      <span
+                        class="px-2 py-1 text-[10px] uppercase font-bold rounded bg-blue-100 text-blue-700 border border-blue-200"
+                        >Deluxe</span
+                      >
+                    </td>
+                    <td class="px-6 py-4 whitespace-nowrap">
+                      <span
+                        class="px-3 py-1 text-xs font-bold rounded-full bg-yellow-100 text-yellow-800 border border-yellow-200"
+                        >RESERVED</span
+                      >
+                    </td>
+                    <td class="px-6 py-4 whitespace-nowrap text-right">
+                      <button
+                        class="bg-blue-600 hover:bg-blue-700 text-white py-1.5 px-4 rounded shadow text-xs font-semibold w-full max-w-[150px] transition"
+                      >
+                        Proses Check-In
+                      </button>
+                    </td>
+                  </tr>
+                  <tr class="hover:bg-gray-50 transition">
+                    <td
+                      class="px-6 py-4 whitespace-nowrap text-sm font-bold text-gray-900"
+                    >
+                      #RES-104
+                    </td>
+                    <td
+                      class="px-6 py-4 whitespace-nowrap text-sm text-gray-700 font-medium"
+                    >
+                      Maria Garcia
+                    </td>
+                    <td class="px-6 py-4 whitespace-nowrap">
+                      <span class="font-bold text-gray-800 mr-2">302</span>
+                      <span
+                        class="px-2 py-1 text-[10px] uppercase font-bold rounded bg-purple-100 text-purple-700 border border-purple-200"
+                        >Suite</span
+                      >
+                    </td>
+                    <td class="px-6 py-4 whitespace-nowrap">
+                      <span
+                        class="px-3 py-1 text-xs font-bold rounded-full bg-yellow-100 text-yellow-800 border border-yellow-200"
+                        >RESERVED</span
+                      >
+                    </td>
+                    <td class="px-6 py-4 whitespace-nowrap text-right">
+                      <button
+                        class="bg-blue-600 hover:bg-blue-700 text-white py-1.5 px-4 rounded shadow text-xs font-semibold w-full max-w-[150px] transition"
+                      >
+                        Proses Check-In
+                      </button>
+                    </td>
+                  </tr>
+                  <tr class="hover:bg-gray-50 transition">
+                    <td
+                      class="px-6 py-4 whitespace-nowrap text-sm font-bold text-gray-900"
+                    >
+                      #RES-105
+                    </td>
+                    <td
+                      class="px-6 py-4 whitespace-nowrap text-sm text-gray-700 font-medium"
+                    >
+                      Ananya Patel
+                    </td>
+                    <td class="px-6 py-4 whitespace-nowrap">
+                      <span class="font-bold text-gray-800 mr-2">310</span>
+                      <span
+                        class="px-2 py-1 text-[10px] uppercase font-bold rounded bg-purple-100 text-purple-700 border border-purple-200"
+                        >Suite</span
+                      >
+                    </td>
+                    <td class="px-6 py-4 whitespace-nowrap">
+                      <span
+                        class="px-3 py-1 text-xs font-bold rounded-full bg-yellow-100 text-yellow-800 border border-yellow-200"
+                        >RESERVED</span
+                      >
+                    </td>
+                    <td class="px-6 py-4 whitespace-nowrap text-right">
+                      <button
+                        class="bg-blue-600 hover:bg-blue-700 text-white py-1.5 px-4 rounded shadow text-xs font-semibold w-full max-w-[150px] transition"
+                      >
+                        Proses Check-In
+                      </button>
+                    </td>
+                  </tr>
+
+                  <!-- 3 Kamar Sedang Dibersihkan (Baru Saja Checkout) -->
+                  <tr class="hover:bg-gray-50 transition bg-slate-50">
+                    <td
+                      class="px-6 py-4 whitespace-nowrap text-sm font-bold text-gray-500"
+                    >
+                      #RES-077
+                    </td>
+                    <td
+                      class="px-6 py-4 whitespace-nowrap text-sm text-gray-500 font-medium"
+                    >
+                      Sarah Johnson
+                    </td>
+                    <td class="px-6 py-4 whitespace-nowrap">
+                      <span class="font-bold text-gray-500 mr-2">101</span>
+                      <span
+                        class="px-2 py-1 text-[10px] uppercase font-bold rounded bg-slate-100 text-slate-400 border border-slate-200"
+                        >Standard</span
+                      >
+                    </td>
+                    <td class="px-6 py-4 whitespace-nowrap">
+                      <span
+                        class="px-3 py-1 text-xs font-bold rounded-full bg-gray-200 text-gray-600 border border-gray-300"
+                        >CHECKED OUT</span
+                      >
+                    </td>
+                    <td class="px-6 py-4 whitespace-nowrap text-right">
+                      <button
+                        class="bg-gray-300 text-gray-500 py-1.5 px-4 rounded shadow-sm text-xs font-semibold w-full max-w-[150px] cursor-not-allowed"
+                      >
+                        Selesai
+                      </button>
+                    </td>
+                  </tr>
+                  <tr class="hover:bg-gray-50 transition bg-slate-50">
+                    <td
+                      class="px-6 py-4 whitespace-nowrap text-sm font-bold text-gray-500"
+                    >
+                      #RES-078
+                    </td>
+                    <td
+                      class="px-6 py-4 whitespace-nowrap text-sm text-gray-500 font-medium"
+                    >
+                      Aisyah Putri
+                    </td>
+                    <td class="px-6 py-4 whitespace-nowrap">
+                      <span class="font-bold text-gray-500 mr-2">105</span>
+                      <span
+                        class="px-2 py-1 text-[10px] uppercase font-bold rounded bg-slate-100 text-slate-400 border border-slate-200"
+                        >Standard</span
+                      >
+                    </td>
+                    <td class="px-6 py-4 whitespace-nowrap">
+                      <span
+                        class="px-3 py-1 text-xs font-bold rounded-full bg-gray-200 text-gray-600 border border-gray-300"
+                        >CHECKED OUT</span
+                      >
+                    </td>
+                    <td class="px-6 py-4 whitespace-nowrap text-right">
+                      <button
+                        class="bg-gray-300 text-gray-500 py-1.5 px-4 rounded shadow-sm text-xs font-semibold w-full max-w-[150px] cursor-not-allowed"
+                      >
+                        Selesai
+                      </button>
+                    </td>
+                  </tr>
+                  <tr class="hover:bg-gray-50 transition bg-slate-50">
+                    <td
+                      class="px-6 py-4 whitespace-nowrap text-sm font-bold text-gray-500"
+                    >
+                      #RES-079
+                    </td>
+                    <td
+                      class="px-6 py-4 whitespace-nowrap text-sm text-gray-500 font-medium"
+                    >
+                      Isabella Rossi
+                    </td>
+                    <td class="px-6 py-4 whitespace-nowrap">
+                      <span class="font-bold text-gray-500 mr-2">401</span>
+                      <span
+                        class="px-2 py-1 text-[10px] uppercase font-bold rounded bg-slate-100 text-slate-400 border border-slate-200"
+                        >Standard</span
+                      >
+                    </td>
+                    <td class="px-6 py-4 whitespace-nowrap">
+                      <span
+                        class="px-3 py-1 text-xs font-bold rounded-full bg-gray-200 text-gray-600 border border-gray-300"
+                        >CHECKED OUT</span
+                      >
+                    </td>
+                    <td class="px-6 py-4 whitespace-nowrap text-right">
+                      <button
+                        class="bg-gray-300 text-gray-500 py-1.5 px-4 rounded shadow-sm text-xs font-semibold w-full max-w-[150px] cursor-not-allowed"
+                      >
+                        Selesai
+                      </button>
+                    </td>
+                  </tr>
+
+                  <!-- 30 Kamar Terisi (CHECKED IN) -->
+                  <tr class="hover:bg-gray-50 transition">
+                    <td
+                      class="px-6 py-4 whitespace-nowrap text-sm font-bold text-gray-900"
+                    >
+                      #RES-098
+                    </td>
+                    <td
+                      class="px-6 py-4 whitespace-nowrap text-sm text-gray-700 font-medium"
+                    >
+                      Liam O'Connor
+                    </td>
+                    <td class="px-6 py-4 whitespace-nowrap">
+                      <span class="font-bold text-gray-800 mr-2">103</span>
+                      <span
+                        class="px-2 py-1 text-[10px] uppercase font-bold rounded bg-slate-100 text-slate-600 border border-slate-200"
+                        >Standard</span
+                      >
+                    </td>
+                    <td class="px-6 py-4 whitespace-nowrap">
+                      <span
+                        class="px-3 py-1 text-xs font-bold rounded-full bg-green-100 text-green-800 border border-green-200"
+                        >CHECKED IN</span
+                      >
+                    </td>
+                    <td class="px-6 py-4 whitespace-nowrap text-right">
+                      <button
+                        class="bg-emerald-500 hover:bg-emerald-600 text-white py-1.5 px-4 rounded shadow text-xs font-semibold w-full max-w-[150px] transition"
+                      >
+                        Check-Out & Lunas
+                      </button>
+                    </td>
+                  </tr>
+                  <tr class="hover:bg-gray-50 transition">
+                    <td
+                      class="px-6 py-4 whitespace-nowrap text-sm font-bold text-gray-900"
+                    >
+                      #RES-097
+                    </td>
+                    <td
+                      class="px-6 py-4 whitespace-nowrap text-sm text-gray-700 font-medium"
+                    >
+                      Chen Wei
+                    </td>
+                    <td class="px-6 py-4 whitespace-nowrap">
+                      <span class="font-bold text-gray-800 mr-2">104</span>
+                      <span
+                        class="px-2 py-1 text-[10px] uppercase font-bold rounded bg-slate-100 text-slate-600 border border-slate-200"
+                        >Standard</span
+                      >
+                    </td>
+                    <td class="px-6 py-4 whitespace-nowrap">
+                      <span
+                        class="px-3 py-1 text-xs font-bold rounded-full bg-green-100 text-green-800 border border-green-200"
+                        >CHECKED IN</span
+                      >
+                    </td>
+                    <td class="px-6 py-4 whitespace-nowrap text-right">
+                      <button
+                        class="bg-emerald-500 hover:bg-emerald-600 text-white py-1.5 px-4 rounded shadow text-xs font-semibold w-full max-w-[150px] transition"
+                      >
+                        Check-Out & Lunas
+                      </button>
+                    </td>
+                  </tr>
+                  <tr class="hover:bg-gray-50 transition">
+                    <td
+                      class="px-6 py-4 whitespace-nowrap text-sm font-bold text-gray-900"
+                    >
+                      #RES-096
+                    </td>
+                    <td
+                      class="px-6 py-4 whitespace-nowrap text-sm text-gray-700 font-medium"
+                    >
+                      Michael Smith
+                    </td>
+                    <td class="px-6 py-4 whitespace-nowrap">
+                      <span class="font-bold text-gray-800 mr-2">106</span>
+                      <span
+                        class="px-2 py-1 text-[10px] uppercase font-bold rounded bg-slate-100 text-slate-600 border border-slate-200"
+                        >Standard</span
+                      >
+                    </td>
+                    <td class="px-6 py-4 whitespace-nowrap">
+                      <span
+                        class="px-3 py-1 text-xs font-bold rounded-full bg-green-100 text-green-800 border border-green-200"
+                        >CHECKED IN</span
+                      >
+                    </td>
+                    <td class="px-6 py-4 whitespace-nowrap text-right">
+                      <button
+                        class="bg-emerald-500 hover:bg-emerald-600 text-white py-1.5 px-4 rounded shadow text-xs font-semibold w-full max-w-[150px] transition"
+                      >
+                        Check-Out & Lunas
+                      </button>
+                    </td>
+                  </tr>
+                  <tr class="hover:bg-gray-50 transition">
+                    <td
+                      class="px-6 py-4 whitespace-nowrap text-sm font-bold text-gray-900"
+                    >
+                      #RES-095
+                    </td>
+                    <td
+                      class="px-6 py-4 whitespace-nowrap text-sm text-gray-700 font-medium"
+                    >
+                      Siti Aminah
+                    </td>
+                    <td class="px-6 py-4 whitespace-nowrap">
+                      <span class="font-bold text-gray-800 mr-2">107</span>
+                      <span
+                        class="px-2 py-1 text-[10px] uppercase font-bold rounded bg-slate-100 text-slate-600 border border-slate-200"
+                        >Standard</span
+                      >
+                    </td>
+                    <td class="px-6 py-4 whitespace-nowrap">
+                      <span
+                        class="px-3 py-1 text-xs font-bold rounded-full bg-green-100 text-green-800 border border-green-200"
+                        >CHECKED IN</span
+                      >
+                    </td>
+                    <td class="px-6 py-4 whitespace-nowrap text-right">
+                      <button
+                        class="bg-emerald-500 hover:bg-emerald-600 text-white py-1.5 px-4 rounded shadow text-xs font-semibold w-full max-w-[150px] transition"
+                      >
+                        Check-Out & Lunas
+                      </button>
+                    </td>
+                  </tr>
+                  <tr class="hover:bg-gray-50 transition">
+                    <td
+                      class="px-6 py-4 whitespace-nowrap text-sm font-bold text-gray-900"
+                    >
+                      #RES-094
+                    </td>
+                    <td
+                      class="px-6 py-4 whitespace-nowrap text-sm text-gray-700 font-medium"
+                    >
+                      John Doe
+                    </td>
+                    <td class="px-6 py-4 whitespace-nowrap">
+                      <span class="font-bold text-gray-800 mr-2">108</span>
+                      <span
+                        class="px-2 py-1 text-[10px] uppercase font-bold rounded bg-slate-100 text-slate-600 border border-slate-200"
+                        >Standard</span
+                      >
+                    </td>
+                    <td class="px-6 py-4 whitespace-nowrap">
+                      <span
+                        class="px-3 py-1 text-xs font-bold rounded-full bg-green-100 text-green-800 border border-green-200"
+                        >CHECKED IN</span
+                      >
+                    </td>
+                    <td class="px-6 py-4 whitespace-nowrap text-right">
+                      <button
+                        class="bg-emerald-500 hover:bg-emerald-600 text-white py-1.5 px-4 rounded shadow text-xs font-semibold w-full max-w-[150px] transition"
+                      >
+                        Check-Out & Lunas
+                      </button>
+                    </td>
+                  </tr>
+                  <tr class="hover:bg-gray-50 transition">
+                    <td
+                      class="px-6 py-4 whitespace-nowrap text-sm font-bold text-gray-900"
+                    >
+                      #RES-093
+                    </td>
+                    <td
+                      class="px-6 py-4 whitespace-nowrap text-sm text-gray-700 font-medium"
+                    >
+                      Ahmed Al-Fayed
+                    </td>
+                    <td class="px-6 py-4 whitespace-nowrap">
+                      <span class="font-bold text-gray-800 mr-2">109</span>
+                      <span
+                        class="px-2 py-1 text-[10px] uppercase font-bold rounded bg-slate-100 text-slate-600 border border-slate-200"
+                        >Standard</span
+                      >
+                    </td>
+                    <td class="px-6 py-4 whitespace-nowrap">
+                      <span
+                        class="px-3 py-1 text-xs font-bold rounded-full bg-green-100 text-green-800 border border-green-200"
+                        >CHECKED IN</span
+                      >
+                    </td>
+                    <td class="px-6 py-4 whitespace-nowrap text-right">
+                      <button
+                        class="bg-emerald-500 hover:bg-emerald-600 text-white py-1.5 px-4 rounded shadow text-xs font-semibold w-full max-w-[150px] transition"
+                      >
+                        Check-Out & Lunas
+                      </button>
+                    </td>
+                  </tr>
+                  <tr class="hover:bg-gray-50 transition">
+                    <td
+                      class="px-6 py-4 whitespace-nowrap text-sm font-bold text-gray-900"
+                    >
+                      #RES-092
+                    </td>
+                    <td
+                      class="px-6 py-4 whitespace-nowrap text-sm text-gray-700 font-medium"
+                    >
+                      David Miller
+                    </td>
+                    <td class="px-6 py-4 whitespace-nowrap">
+                      <span class="font-bold text-gray-800 mr-2">201</span>
+                      <span
+                        class="px-2 py-1 text-[10px] uppercase font-bold rounded bg-blue-100 text-blue-700 border border-blue-200"
+                        >Deluxe</span
+                      >
+                    </td>
+                    <td class="px-6 py-4 whitespace-nowrap">
+                      <span
+                        class="px-3 py-1 text-xs font-bold rounded-full bg-green-100 text-green-800 border border-green-200"
+                        >CHECKED IN</span
+                      >
+                    </td>
+                    <td class="px-6 py-4 whitespace-nowrap text-right">
+                      <button
+                        class="bg-emerald-500 hover:bg-emerald-600 text-white py-1.5 px-4 rounded shadow text-xs font-semibold w-full max-w-[150px] transition"
+                      >
+                        Check-Out & Lunas
+                      </button>
+                    </td>
+                  </tr>
+                  <tr class="hover:bg-gray-50 transition">
+                    <td
+                      class="px-6 py-4 whitespace-nowrap text-sm font-bold text-gray-900"
+                    >
+                      #RES-091
+                    </td>
+                    <td
+                      class="px-6 py-4 whitespace-nowrap text-sm text-gray-700 font-medium"
+                    >
+                      Surya Pratama
+                    </td>
+                    <td class="px-6 py-4 whitespace-nowrap">
+                      <span class="font-bold text-gray-800 mr-2">202</span>
+                      <span
+                        class="px-2 py-1 text-[10px] uppercase font-bold rounded bg-blue-100 text-blue-700 border border-blue-200"
+                        >Deluxe</span
+                      >
+                    </td>
+                    <td class="px-6 py-4 whitespace-nowrap">
+                      <span
+                        class="px-3 py-1 text-xs font-bold rounded-full bg-green-100 text-green-800 border border-green-200"
+                        >CHECKED IN</span
+                      >
+                    </td>
+                    <td class="px-6 py-4 whitespace-nowrap text-right">
+                      <button
+                        class="bg-emerald-500 hover:bg-emerald-600 text-white py-1.5 px-4 rounded shadow text-xs font-semibold w-full max-w-[150px] transition"
+                      >
+                        Check-Out & Lunas
+                      </button>
+                    </td>
+                  </tr>
+                  <tr class="hover:bg-gray-50 transition">
+                    <td
+                      class="px-6 py-4 whitespace-nowrap text-sm font-bold text-gray-900"
+                    >
+                      #RES-090
+                    </td>
+                    <td
+                      class="px-6 py-4 whitespace-nowrap text-sm text-gray-700 font-medium"
+                    >
+                      Robert Brown
+                    </td>
+                    <td class="px-6 py-4 whitespace-nowrap">
+                      <span class="font-bold text-gray-800 mr-2">203</span>
+                      <span
+                        class="px-2 py-1 text-[10px] uppercase font-bold rounded bg-blue-100 text-blue-700 border border-blue-200"
+                        >Deluxe</span
+                      >
+                    </td>
+                    <td class="px-6 py-4 whitespace-nowrap">
+                      <span
+                        class="px-3 py-1 text-xs font-bold rounded-full bg-green-100 text-green-800 border border-green-200"
+                        >CHECKED IN</span
+                      >
+                    </td>
+                    <td class="px-6 py-4 whitespace-nowrap text-right">
+                      <button
+                        class="bg-emerald-500 hover:bg-emerald-600 text-white py-1.5 px-4 rounded shadow text-xs font-semibold w-full max-w-[150px] transition"
+                      >
+                        Check-Out & Lunas
+                      </button>
+                    </td>
+                  </tr>
+                  <tr class="hover:bg-gray-50 transition">
+                    <td
+                      class="px-6 py-4 whitespace-nowrap text-sm font-bold text-gray-900"
+                    >
+                      #RES-089
+                    </td>
+                    <td
+                      class="px-6 py-4 whitespace-nowrap text-sm text-gray-700 font-medium"
+                    >
+                      Lisa Wong
+                    </td>
+                    <td class="px-6 py-4 whitespace-nowrap">
+                      <span class="font-bold text-gray-800 mr-2">204</span>
+                      <span
+                        class="px-2 py-1 text-[10px] uppercase font-bold rounded bg-blue-100 text-blue-700 border border-blue-200"
+                        >Deluxe</span
+                      >
+                    </td>
+                    <td class="px-6 py-4 whitespace-nowrap">
+                      <span
+                        class="px-3 py-1 text-xs font-bold rounded-full bg-green-100 text-green-800 border border-green-200"
+                        >CHECKED IN</span
+                      >
+                    </td>
+                    <td class="px-6 py-4 whitespace-nowrap text-right">
+                      <button
+                        class="bg-emerald-500 hover:bg-emerald-600 text-white py-1.5 px-4 rounded shadow text-xs font-semibold w-full max-w-[150px] transition"
+                      >
+                        Check-Out & Lunas
+                      </button>
+                    </td>
+                  </tr>
+                  <tr class="hover:bg-gray-50 transition">
+                    <td
+                      class="px-6 py-4 whitespace-nowrap text-sm font-bold text-gray-900"
+                    >
+                      #RES-088
+                    </td>
+                    <td
+                      class="px-6 py-4 whitespace-nowrap text-sm text-gray-700 font-medium"
+                    >
+                      Bima Sakti
+                    </td>
+                    <td class="px-6 py-4 whitespace-nowrap">
+                      <span class="font-bold text-gray-800 mr-2">206</span>
+                      <span
+                        class="px-2 py-1 text-[10px] uppercase font-bold rounded bg-blue-100 text-blue-700 border border-blue-200"
+                        >Deluxe</span
+                      >
+                    </td>
+                    <td class="px-6 py-4 whitespace-nowrap">
+                      <span
+                        class="px-3 py-1 text-xs font-bold rounded-full bg-green-100 text-green-800 border border-green-200"
+                        >CHECKED IN</span
+                      >
+                    </td>
+                    <td class="px-6 py-4 whitespace-nowrap text-right">
+                      <button
+                        class="bg-emerald-500 hover:bg-emerald-600 text-white py-1.5 px-4 rounded shadow text-xs font-semibold w-full max-w-[150px] transition"
+                      >
+                        Check-Out & Lunas
+                      </button>
+                    </td>
+                  </tr>
+                  <tr class="hover:bg-gray-50 transition">
+                    <td
+                      class="px-6 py-4 whitespace-nowrap text-sm font-bold text-gray-900"
+                    >
+                      #RES-087
+                    </td>
+                    <td
+                      class="px-6 py-4 whitespace-nowrap text-sm text-gray-700 font-medium"
+                    >
+                      Emma Wilson
+                    </td>
+                    <td class="px-6 py-4 whitespace-nowrap">
+                      <span class="font-bold text-gray-800 mr-2">207</span>
+                      <span
+                        class="px-2 py-1 text-[10px] uppercase font-bold rounded bg-blue-100 text-blue-700 border border-blue-200"
+                        >Deluxe</span
+                      >
+                    </td>
+                    <td class="px-6 py-4 whitespace-nowrap">
+                      <span
+                        class="px-3 py-1 text-xs font-bold rounded-full bg-green-100 text-green-800 border border-green-200"
+                        >CHECKED IN</span
+                      >
+                    </td>
+                    <td class="px-6 py-4 whitespace-nowrap text-right">
+                      <button
+                        class="bg-emerald-500 hover:bg-emerald-600 text-white py-1.5 px-4 rounded shadow text-xs font-semibold w-full max-w-[150px] transition"
+                      >
+                        Check-Out & Lunas
+                      </button>
+                    </td>
+                  </tr>
+                  <tr class="hover:bg-gray-50 transition">
+                    <td
+                      class="px-6 py-4 whitespace-nowrap text-sm font-bold text-gray-900"
+                    >
+                      #RES-086
+                    </td>
+                    <td
+                      class="px-6 py-4 whitespace-nowrap text-sm text-gray-700 font-medium"
+                    >
+                      Ahmad Dahlan
+                    </td>
+                    <td class="px-6 py-4 whitespace-nowrap">
+                      <span class="font-bold text-gray-800 mr-2">208</span>
+                      <span
+                        class="px-2 py-1 text-[10px] uppercase font-bold rounded bg-blue-100 text-blue-700 border border-blue-200"
+                        >Deluxe</span
+                      >
+                    </td>
+                    <td class="px-6 py-4 whitespace-nowrap">
+                      <span
+                        class="px-3 py-1 text-xs font-bold rounded-full bg-green-100 text-green-800 border border-green-200"
+                        >CHECKED IN</span
+                      >
+                    </td>
+                    <td class="px-6 py-4 whitespace-nowrap text-right">
+                      <button
+                        class="bg-emerald-500 hover:bg-emerald-600 text-white py-1.5 px-4 rounded shadow text-xs font-semibold w-full max-w-[150px] transition"
+                      >
+                        Check-Out & Lunas
+                      </button>
+                    </td>
+                  </tr>
+                  <tr class="hover:bg-gray-50 transition">
+                    <td
+                      class="px-6 py-4 whitespace-nowrap text-sm font-bold text-gray-900"
+                    >
+                      #RES-085
+                    </td>
+                    <td
+                      class="px-6 py-4 whitespace-nowrap text-sm text-gray-700 font-medium"
+                    >
+                      Sophie Martin
+                    </td>
+                    <td class="px-6 py-4 whitespace-nowrap">
+                      <span class="font-bold text-gray-800 mr-2">209</span>
+                      <span
+                        class="px-2 py-1 text-[10px] uppercase font-bold rounded bg-blue-100 text-blue-700 border border-blue-200"
+                        >Deluxe</span
+                      >
+                    </td>
+                    <td class="px-6 py-4 whitespace-nowrap">
+                      <span
+                        class="px-3 py-1 text-xs font-bold rounded-full bg-green-100 text-green-800 border border-green-200"
+                        >CHECKED IN</span
+                      >
+                    </td>
+                    <td class="px-6 py-4 whitespace-nowrap text-right">
+                      <button
+                        class="bg-emerald-500 hover:bg-emerald-600 text-white py-1.5 px-4 rounded shadow text-xs font-semibold w-full max-w-[150px] transition"
+                      >
+                        Check-Out & Lunas
+                      </button>
+                    </td>
+                  </tr>
+                  <tr class="hover:bg-gray-50 transition">
+                    <td
+                      class="px-6 py-4 whitespace-nowrap text-sm font-bold text-gray-900"
+                    >
+                      #RES-084
+                    </td>
+                    <td
+                      class="px-6 py-4 whitespace-nowrap text-sm text-gray-700 font-medium"
+                    >
+                      Kevin Sanjaya
+                    </td>
+                    <td class="px-6 py-4 whitespace-nowrap">
+                      <span class="font-bold text-gray-800 mr-2">210</span>
+                      <span
+                        class="px-2 py-1 text-[10px] uppercase font-bold rounded bg-blue-100 text-blue-700 border border-blue-200"
+                        >Deluxe</span
+                      >
+                    </td>
+                    <td class="px-6 py-4 whitespace-nowrap">
+                      <span
+                        class="px-3 py-1 text-xs font-bold rounded-full bg-green-100 text-green-800 border border-green-200"
+                        >CHECKED IN</span
+                      >
+                    </td>
+                    <td class="px-6 py-4 whitespace-nowrap text-right">
+                      <button
+                        class="bg-emerald-500 hover:bg-emerald-600 text-white py-1.5 px-4 rounded shadow text-xs font-semibold w-full max-w-[150px] transition"
+                      >
+                        Check-Out & Lunas
+                      </button>
+                    </td>
+                  </tr>
+                  <tr class="hover:bg-gray-50 transition">
+                    <td
+                      class="px-6 py-4 whitespace-nowrap text-sm font-bold text-gray-900"
+                    >
+                      #RES-083
+                    </td>
+                    <td
+                      class="px-6 py-4 whitespace-nowrap text-sm text-gray-700 font-medium"
+                    >
+                      Joko Widodo
+                    </td>
+                    <td class="px-6 py-4 whitespace-nowrap">
+                      <span class="font-bold text-gray-800 mr-2">211</span>
+                      <span
+                        class="px-2 py-1 text-[10px] uppercase font-bold rounded bg-blue-100 text-blue-700 border border-blue-200"
+                        >Deluxe</span
+                      >
+                    </td>
+                    <td class="px-6 py-4 whitespace-nowrap">
+                      <span
+                        class="px-3 py-1 text-xs font-bold rounded-full bg-green-100 text-green-800 border border-green-200"
+                        >CHECKED IN</span
+                      >
+                    </td>
+                    <td class="px-6 py-4 whitespace-nowrap text-right">
+                      <button
+                        class="bg-emerald-500 hover:bg-emerald-600 text-white py-1.5 px-4 rounded shadow text-xs font-semibold w-full max-w-[150px] transition"
+                      >
+                        Check-Out & Lunas
+                      </button>
+                    </td>
+                  </tr>
+                  <tr class="hover:bg-gray-50 transition">
+                    <td
+                      class="px-6 py-4 whitespace-nowrap text-sm font-bold text-gray-900"
+                    >
+                      #RES-082
+                    </td>
+                    <td
+                      class="px-6 py-4 whitespace-nowrap text-sm text-gray-700 font-medium"
+                    >
+                      James Taylor
+                    </td>
+                    <td class="px-6 py-4 whitespace-nowrap">
+                      <span class="font-bold text-gray-800 mr-2">212</span>
+                      <span
+                        class="px-2 py-1 text-[10px] uppercase font-bold rounded bg-blue-100 text-blue-700 border border-blue-200"
+                        >Deluxe</span
+                      >
+                    </td>
+                    <td class="px-6 py-4 whitespace-nowrap">
+                      <span
+                        class="px-3 py-1 text-xs font-bold rounded-full bg-green-100 text-green-800 border border-green-200"
+                        >CHECKED IN</span
+                      >
+                    </td>
+                    <td class="px-6 py-4 whitespace-nowrap text-right">
+                      <button
+                        class="bg-emerald-500 hover:bg-emerald-600 text-white py-1.5 px-4 rounded shadow text-xs font-semibold w-full max-w-[150px] transition"
+                      >
+                        Check-Out & Lunas
+                      </button>
+                    </td>
+                  </tr>
+                  <tr class="hover:bg-gray-50 transition">
+                    <td
+                      class="px-6 py-4 whitespace-nowrap text-sm font-bold text-gray-900"
+                    >
+                      #RES-081
+                    </td>
+                    <td
+                      class="px-6 py-4 whitespace-nowrap text-sm text-gray-700 font-medium"
+                    >
+                      Omar Sy
+                    </td>
+                    <td class="px-6 py-4 whitespace-nowrap">
+                      <span class="font-bold text-gray-800 mr-2">301</span>
+                      <span
+                        class="px-2 py-1 text-[10px] uppercase font-bold rounded bg-purple-100 text-purple-700 border border-purple-200"
+                        >Suite</span
+                      >
+                    </td>
+                    <td class="px-6 py-4 whitespace-nowrap">
+                      <span
+                        class="px-3 py-1 text-xs font-bold rounded-full bg-green-100 text-green-800 border border-green-200"
+                        >CHECKED IN</span
+                      >
+                    </td>
+                    <td class="px-6 py-4 whitespace-nowrap text-right">
+                      <button
+                        class="bg-emerald-500 hover:bg-emerald-600 text-white py-1.5 px-4 rounded shadow text-xs font-semibold w-full max-w-[150px] transition"
+                      >
+                        Check-Out & Lunas
+                      </button>
+                    </td>
+                  </tr>
+                  <tr class="hover:bg-gray-50 transition">
+                    <td
+                      class="px-6 py-4 whitespace-nowrap text-sm font-bold text-gray-900"
+                    >
+                      #RES-080
+                    </td>
+                    <td
+                      class="px-6 py-4 whitespace-nowrap text-sm text-gray-700 font-medium"
+                    >
+                      Alexander Pierce
+                    </td>
+                    <td class="px-6 py-4 whitespace-nowrap">
+                      <span class="font-bold text-gray-800 mr-2">303</span>
+                      <span
+                        class="px-2 py-1 text-[10px] uppercase font-bold rounded bg-purple-100 text-purple-700 border border-purple-200"
+                        >Suite</span
+                      >
+                    </td>
+                    <td class="px-6 py-4 whitespace-nowrap">
+                      <span
+                        class="px-3 py-1 text-xs font-bold rounded-full bg-green-100 text-green-800 border border-green-200"
+                        >CHECKED IN</span
+                      >
+                    </td>
+                    <td class="px-6 py-4 whitespace-nowrap text-right">
+                      <button
+                        class="bg-emerald-500 hover:bg-emerald-600 text-white py-1.5 px-4 rounded shadow text-xs font-semibold w-full max-w-[150px] transition"
+                      >
+                        Check-Out & Lunas
+                      </button>
+                    </td>
+                  </tr>
+                  <tr class="hover:bg-gray-50 transition">
+                    <td
+                      class="px-6 py-4 whitespace-nowrap text-sm font-bold text-gray-900"
+                    >
+                      #RES-079
+                    </td>
+                    <td
+                      class="px-6 py-4 whitespace-nowrap text-sm text-gray-700 font-medium"
+                    >
+                      Dwi Lestari
+                    </td>
+                    <td class="px-6 py-4 whitespace-nowrap">
+                      <span class="font-bold text-gray-800 mr-2">304</span>
+                      <span
+                        class="px-2 py-1 text-[10px] uppercase font-bold rounded bg-purple-100 text-purple-700 border border-purple-200"
+                        >Suite</span
+                      >
+                    </td>
+                    <td class="px-6 py-4 whitespace-nowrap">
+                      <span
+                        class="px-3 py-1 text-xs font-bold rounded-full bg-green-100 text-green-800 border border-green-200"
+                        >CHECKED IN</span
+                      >
+                    </td>
+                    <td class="px-6 py-4 whitespace-nowrap text-right">
+                      <button
+                        class="bg-emerald-500 hover:bg-emerald-600 text-white py-1.5 px-4 rounded shadow text-xs font-semibold w-full max-w-[150px] transition"
+                      >
+                        Check-Out & Lunas
+                      </button>
+                    </td>
+                  </tr>
+                  <tr class="hover:bg-gray-50 transition">
+                    <td
+                      class="px-6 py-4 whitespace-nowrap text-sm font-bold text-gray-900"
+                    >
+                      #RES-078
+                    </td>
+                    <td
+                      class="px-6 py-4 whitespace-nowrap text-sm text-gray-700 font-medium"
+                    >
+                      William Lee
+                    </td>
+                    <td class="px-6 py-4 whitespace-nowrap">
+                      <span class="font-bold text-gray-800 mr-2">305</span>
+                      <span
+                        class="px-2 py-1 text-[10px] uppercase font-bold rounded bg-purple-100 text-purple-700 border border-purple-200"
+                        >Suite</span
+                      >
+                    </td>
+                    <td class="px-6 py-4 whitespace-nowrap">
+                      <span
+                        class="px-3 py-1 text-xs font-bold rounded-full bg-green-100 text-green-800 border border-green-200"
+                        >CHECKED IN</span
+                      >
+                    </td>
+                    <td class="px-6 py-4 whitespace-nowrap text-right">
+                      <button
+                        class="bg-emerald-500 hover:bg-emerald-600 text-white py-1.5 px-4 rounded shadow text-xs font-semibold w-full max-w-[150px] transition"
+                      >
+                        Check-Out & Lunas
+                      </button>
+                    </td>
+                  </tr>
+                  <tr class="hover:bg-gray-50 transition">
+                    <td
+                      class="px-6 py-4 whitespace-nowrap text-sm font-bold text-gray-900"
+                    >
+                      #RES-077
+                    </td>
+                    <td
+                      class="px-6 py-4 whitespace-nowrap text-sm text-gray-700 font-medium"
+                    >
+                      Raka Aditya
+                    </td>
+                    <td class="px-6 py-4 whitespace-nowrap">
+                      <span class="font-bold text-gray-800 mr-2">306</span>
+                      <span
+                        class="px-2 py-1 text-[10px] uppercase font-bold rounded bg-purple-100 text-purple-700 border border-purple-200"
+                        >Suite</span
+                      >
+                    </td>
+                    <td class="px-6 py-4 whitespace-nowrap">
+                      <span
+                        class="px-3 py-1 text-xs font-bold rounded-full bg-green-100 text-green-800 border border-green-200"
+                        >CHECKED IN</span
+                      >
+                    </td>
+                    <td class="px-6 py-4 whitespace-nowrap text-right">
+                      <button
+                        class="bg-emerald-500 hover:bg-emerald-600 text-white py-1.5 px-4 rounded shadow text-xs font-semibold w-full max-w-[150px] transition"
+                      >
+                        Check-Out & Lunas
+                      </button>
+                    </td>
+                  </tr>
+                  <tr class="hover:bg-gray-50 transition">
+                    <td
+                      class="px-6 py-4 whitespace-nowrap text-sm font-bold text-gray-900"
+                    >
+                      #RES-076
+                    </td>
+                    <td
+                      class="px-6 py-4 whitespace-nowrap text-sm text-gray-700 font-medium"
+                    >
+                      Chloe Kim
+                    </td>
+                    <td class="px-6 py-4 whitespace-nowrap">
+                      <span class="font-bold text-gray-800 mr-2">307</span>
+                      <span
+                        class="px-2 py-1 text-[10px] uppercase font-bold rounded bg-purple-100 text-purple-700 border border-purple-200"
+                        >Suite</span
+                      >
+                    </td>
+                    <td class="px-6 py-4 whitespace-nowrap">
+                      <span
+                        class="px-3 py-1 text-xs font-bold rounded-full bg-green-100 text-green-800 border border-green-200"
+                        >CHECKED IN</span
+                      >
+                    </td>
+                    <td class="px-6 py-4 whitespace-nowrap text-right">
+                      <button
+                        class="bg-emerald-500 hover:bg-emerald-600 text-white py-1.5 px-4 rounded shadow text-xs font-semibold w-full max-w-[150px] transition"
+                      >
+                        Check-Out & Lunas
+                      </button>
+                    </td>
+                  </tr>
+                  <tr class="hover:bg-gray-50 transition">
+                    <td
+                      class="px-6 py-4 whitespace-nowrap text-sm font-bold text-gray-900"
+                    >
+                      #RES-075
+                    </td>
+                    <td
+                      class="px-6 py-4 whitespace-nowrap text-sm text-gray-700 font-medium"
+                    >
+                      Hassan Ali
+                    </td>
+                    <td class="px-6 py-4 whitespace-nowrap">
+                      <span class="font-bold text-gray-800 mr-2">308</span>
+                      <span
+                        class="px-2 py-1 text-[10px] uppercase font-bold rounded bg-purple-100 text-purple-700 border border-purple-200"
+                        >Suite</span
+                      >
+                    </td>
+                    <td class="px-6 py-4 whitespace-nowrap">
+                      <span
+                        class="px-3 py-1 text-xs font-bold rounded-full bg-green-100 text-green-800 border border-green-200"
+                        >CHECKED IN</span
+                      >
+                    </td>
+                    <td class="px-6 py-4 whitespace-nowrap text-right">
+                      <button
+                        class="bg-emerald-500 hover:bg-emerald-600 text-white py-1.5 px-4 rounded shadow text-xs font-semibold w-full max-w-[150px] transition"
+                      >
+                        Check-Out & Lunas
+                      </button>
+                    </td>
+                  </tr>
+                  <tr class="hover:bg-gray-50 transition">
+                    <td
+                      class="px-6 py-4 whitespace-nowrap text-sm font-bold text-gray-900"
+                    >
+                      #RES-074
+                    </td>
+                    <td
+                      class="px-6 py-4 whitespace-nowrap text-sm text-gray-700 font-medium"
+                    >
+                      Nurul Hidayah
+                    </td>
+                    <td class="px-6 py-4 whitespace-nowrap">
+                      <span class="font-bold text-gray-800 mr-2">309</span>
+                      <span
+                        class="px-2 py-1 text-[10px] uppercase font-bold rounded bg-purple-100 text-purple-700 border border-purple-200"
+                        >Suite</span
+                      >
+                    </td>
+                    <td class="px-6 py-4 whitespace-nowrap">
+                      <span
+                        class="px-3 py-1 text-xs font-bold rounded-full bg-green-100 text-green-800 border border-green-200"
+                        >CHECKED IN</span
+                      >
+                    </td>
+                    <td class="px-6 py-4 whitespace-nowrap text-right">
+                      <button
+                        class="bg-emerald-500 hover:bg-emerald-600 text-white py-1.5 px-4 rounded shadow text-xs font-semibold w-full max-w-[150px] transition"
+                      >
+                        Check-Out & Lunas
+                      </button>
+                    </td>
+                  </tr>
+                  <tr class="hover:bg-gray-50 transition">
+                    <td
+                      class="px-6 py-4 whitespace-nowrap text-sm font-bold text-gray-900"
+                    >
+                      #RES-073
+                    </td>
+                    <td
+                      class="px-6 py-4 whitespace-nowrap text-sm text-gray-700 font-medium"
+                    >
+                      Thomas Muller
+                    </td>
+                    <td class="px-6 py-4 whitespace-nowrap">
+                      <span class="font-bold text-gray-800 mr-2">402</span>
+                      <span
+                        class="px-2 py-1 text-[10px] uppercase font-bold rounded bg-blue-100 text-blue-700 border border-blue-200"
+                        >Deluxe</span
+                      >
+                    </td>
+                    <td class="px-6 py-4 whitespace-nowrap">
+                      <span
+                        class="px-3 py-1 text-xs font-bold rounded-full bg-green-100 text-green-800 border border-green-200"
+                        >CHECKED IN</span
+                      >
+                    </td>
+                    <td class="px-6 py-4 whitespace-nowrap text-right">
+                      <button
+                        class="bg-emerald-500 hover:bg-emerald-600 text-white py-1.5 px-4 rounded shadow text-xs font-semibold w-full max-w-[150px] transition"
+                      >
+                        Check-Out & Lunas
+                      </button>
+                    </td>
+                  </tr>
+                  <tr class="hover:bg-gray-50 transition">
+                    <td
+                      class="px-6 py-4 whitespace-nowrap text-sm font-bold text-gray-900"
+                    >
+                      #RES-072
+                    </td>
+                    <td
+                      class="px-6 py-4 whitespace-nowrap text-sm text-gray-700 font-medium"
+                    >
+                      Mega Wati
+                    </td>
+                    <td class="px-6 py-4 whitespace-nowrap">
+                      <span class="font-bold text-gray-800 mr-2">403</span>
+                      <span
+                        class="px-2 py-1 text-[10px] uppercase font-bold rounded bg-blue-100 text-blue-700 border border-blue-200"
+                        >Deluxe</span
+                      >
+                    </td>
+                    <td class="px-6 py-4 whitespace-nowrap">
+                      <span
+                        class="px-3 py-1 text-xs font-bold rounded-full bg-green-100 text-green-800 border border-green-200"
+                        >CHECKED IN</span
+                      >
+                    </td>
+                    <td class="px-6 py-4 whitespace-nowrap text-right">
+                      <button
+                        class="bg-emerald-500 hover:bg-emerald-600 text-white py-1.5 px-4 rounded shadow text-xs font-semibold w-full max-w-[150px] transition"
+                      >
+                        Check-Out & Lunas
+                      </button>
+                    </td>
+                  </tr>
+                  <tr class="hover:bg-gray-50 transition">
+                    <td
+                      class="px-6 py-4 whitespace-nowrap text-sm font-bold text-gray-900"
+                    >
+                      #RES-071
+                    </td>
+                    <td
+                      class="px-6 py-4 whitespace-nowrap text-sm text-gray-700 font-medium"
+                    >
+                      Elon Musk
+                    </td>
+                    <td class="px-6 py-4 whitespace-nowrap">
+                      <span class="font-bold text-gray-800 mr-2">404</span>
+                      <span
+                        class="px-2 py-1 text-[10px] uppercase font-bold rounded bg-blue-100 text-blue-700 border border-blue-200"
+                        >Deluxe</span
+                      >
+                    </td>
+                    <td class="px-6 py-4 whitespace-nowrap">
+                      <span
+                        class="px-3 py-1 text-xs font-bold rounded-full bg-green-100 text-green-800 border border-green-200"
+                        >CHECKED IN</span
+                      >
+                    </td>
+                    <td class="px-6 py-4 whitespace-nowrap text-right">
+                      <button
+                        class="bg-emerald-500 hover:bg-emerald-600 text-white py-1.5 px-4 rounded shadow text-xs font-semibold w-full max-w-[150px] transition"
+                      >
+                        Check-Out & Lunas
+                      </button>
+                    </td>
+                  </tr>
+                  <tr class="hover:bg-gray-50 transition">
+                    <td
+                      class="px-6 py-4 whitespace-nowrap text-sm font-bold text-gray-900"
+                    >
+                      #RES-070
+                    </td>
+                    <td
+                      class="px-6 py-4 whitespace-nowrap text-sm text-gray-700 font-medium"
+                    >
+                      Sri Mulyani
+                    </td>
+                    <td class="px-6 py-4 whitespace-nowrap">
+                      <span class="font-bold text-gray-800 mr-2">507</span>
+                      <span
+                        class="px-2 py-1 text-[10px] uppercase font-bold rounded bg-amber-100 text-amber-700 border border-amber-200"
+                        >Presidential</span
+                      >
+                    </td>
+                    <td class="px-6 py-4 whitespace-nowrap">
+                      <span
+                        class="px-3 py-1 text-xs font-bold rounded-full bg-green-100 text-green-800 border border-green-200"
+                        >CHECKED IN</span
+                      >
+                    </td>
+                    <td class="px-6 py-4 whitespace-nowrap text-right">
+                      <button
+                        class="bg-emerald-500 hover:bg-emerald-600 text-white py-1.5 px-4 rounded shadow text-xs font-semibold w-full max-w-[150px] transition"
+                      >
+                        Check-Out & Lunas
+                      </button>
+                    </td>
+                  </tr>
+                  <tr class="hover:bg-gray-50 transition">
+                    <td
+                      class="px-6 py-4 whitespace-nowrap text-sm font-bold text-gray-900"
+                    >
+                      #RES-069
+                    </td>
+                    <td
+                      class="px-6 py-4 whitespace-nowrap text-sm text-gray-700 font-medium"
+                    >
+                      Putri Ayu
+                    </td>
+                    <td class="px-6 py-4 whitespace-nowrap">
+                      <span class="font-bold text-gray-800 mr-2">508</span>
+                      <span
+                        class="px-2 py-1 text-[10px] uppercase font-bold rounded bg-amber-100 text-amber-700 border border-amber-200"
+                        >Presidential</span
+                      >
+                    </td>
+                    <td class="px-6 py-4 whitespace-nowrap">
+                      <span
+                        class="px-3 py-1 text-xs font-bold rounded-full bg-green-100 text-green-800 border border-green-200"
+                        >CHECKED IN</span
+                      >
+                    </td>
+                    <td class="px-6 py-4 whitespace-nowrap text-right">
+                      <button
+                        class="bg-emerald-500 hover:bg-emerald-600 text-white py-1.5 px-4 rounded shadow text-xs font-semibold w-full max-w-[150px] transition"
+                      >
+                        Check-Out & Lunas
+                      </button>
+                    </td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+
+        <!-- TAMPILAN HOUSEKEEPING YANG TELAH DIPERBARUI TOTAL -->
+        <div id="view-housekeeping" class="menu-view hidden">
+          <h2 class="text-2xl font-bold text-gray-800 mb-2">Housekeeping</h2>
+          <p class="text-sm text-gray-500 mb-6">
+            Otomatis update dari event Kafka saat tamu check-out atau permintaan
+            resepsionis.
+          </p>
+
+          <!-- Section 1: Actionable -->
+          <h3
+            class="font-bold text-gray-700 mb-3 border-b border-gray-200 pb-2"
+          >
+            <i class="fa-solid fa-broom text-blue-500 mr-2"></i> Perlu Tindakan
+            (3 Kamar)
+          </h3>
+          <div
+            class="grid grid-cols-2 md:grid-cols-4 lg:grid-cols-5 gap-4 mb-8"
+          >
+            <div
+              class="bg-white border-t-4 border-t-red-500 rounded-lg shadow-sm p-4 text-center transform hover:scale-105 transition duration-200"
+            >
+              <div class="text-2xl font-bold text-gray-800 mb-1">Kamar 101</div>
+              <div class="text-xs font-bold text-red-500 mb-4">
+                DIRTY (Checkout Baru)
+              </div>
+              <button
+                class="w-full bg-red-100 text-red-700 hover:bg-red-200 py-2 rounded text-sm font-semibold transition"
+              >
+                Mulai Bersihkan
+              </button>
+            </div>
+            <div
+              class="bg-white border-t-4 border-t-yellow-400 rounded-lg shadow-sm p-4 text-center transform hover:scale-105 transition duration-200"
+            >
+              <div class="text-2xl font-bold text-gray-800 mb-1">Kamar 105</div>
+              <div class="text-xs font-bold text-yellow-600 mb-4">
+                CLEANING IN PROGRESS
+              </div>
+              <button
+                class="w-full bg-yellow-400 text-yellow-900 hover:bg-yellow-500 py-2 rounded text-sm font-semibold transition"
+              >
+                Selesai (Set to READY)
+              </button>
+            </div>
+            <div
+              class="bg-white border-t-4 border-t-red-500 rounded-lg shadow-sm p-4 text-center transform hover:scale-105 transition duration-200"
+            >
+              <div class="text-2xl font-bold text-gray-800 mb-1">Kamar 401</div>
+              <div class="text-xs font-bold text-red-500 mb-4">
+                DIRTY (Checkout Baru)
+              </div>
+              <button
+                class="w-full bg-red-100 text-red-700 hover:bg-red-200 py-2 rounded text-sm font-semibold transition"
+              >
+                Mulai Bersihkan
+              </button>
+            </div>
+          </div>
+
+          <!-- Section 2: Ready -->
+          <h3
+            class="font-bold text-gray-700 mb-3 border-b border-gray-200 pb-2"
+          >
+            <i class="fa-solid fa-check-circle text-green-500 mr-2"></i> Siap
+            Digunakan (12 Kamar)
+          </h3>
+          <div
+            class="grid grid-cols-3 md:grid-cols-5 lg:grid-cols-6 xl:grid-cols-8 gap-3 mb-8"
+          >
+            <div
+              class="bg-white border-t-4 border-t-green-500 rounded shadow-sm p-2 text-center opacity-80"
+            >
+              <div class="text-sm font-bold text-gray-800">Kamar 405</div>
+              <div class="text-[9px] font-bold text-green-600 mb-1">READY</div>
+              <div
+                class="bg-gray-100 text-gray-400 py-1 rounded text-[10px] font-semibold cursor-not-allowed"
+              >
+                Bersih
+              </div>
+            </div>
+            <div
+              class="bg-white border-t-4 border-t-green-500 rounded shadow-sm p-2 text-center opacity-80"
+            >
+              <div class="text-sm font-bold text-gray-800">Kamar 406</div>
+              <div class="text-[9px] font-bold text-green-600 mb-1">READY</div>
+              <div
+                class="bg-gray-100 text-gray-400 py-1 rounded text-[10px] font-semibold cursor-not-allowed"
+              >
+                Bersih
+              </div>
+            </div>
+            <div
+              class="bg-white border-t-4 border-t-green-500 rounded shadow-sm p-2 text-center opacity-80"
+            >
+              <div class="text-sm font-bold text-gray-800">Kamar 407</div>
+              <div class="text-[9px] font-bold text-green-600 mb-1">READY</div>
+              <div
+                class="bg-gray-100 text-gray-400 py-1 rounded text-[10px] font-semibold cursor-not-allowed"
+              >
+                Bersih
+              </div>
+            </div>
+            <div
+              class="bg-white border-t-4 border-t-green-500 rounded shadow-sm p-2 text-center opacity-80"
+            >
+              <div class="text-sm font-bold text-gray-800">Kamar 408</div>
+              <div class="text-[9px] font-bold text-green-600 mb-1">READY</div>
+              <div
+                class="bg-gray-100 text-gray-400 py-1 rounded text-[10px] font-semibold cursor-not-allowed"
+              >
+                Bersih
+              </div>
+            </div>
+            <div
+              class="bg-white border-t-4 border-t-green-500 rounded shadow-sm p-2 text-center opacity-80"
+            >
+              <div class="text-sm font-bold text-gray-800">Kamar 409</div>
+              <div class="text-[9px] font-bold text-green-600 mb-1">READY</div>
+              <div
+                class="bg-gray-100 text-gray-400 py-1 rounded text-[10px] font-semibold cursor-not-allowed"
+              >
+                Bersih
+              </div>
+            </div>
+            <div
+              class="bg-white border-t-4 border-t-green-500 rounded shadow-sm p-2 text-center opacity-80"
+            >
+              <div class="text-sm font-bold text-gray-800">Kamar 410</div>
+              <div class="text-[9px] font-bold text-green-600 mb-1">READY</div>
+              <div
+                class="bg-gray-100 text-gray-400 py-1 rounded text-[10px] font-semibold cursor-not-allowed"
+              >
+                Bersih
+              </div>
+            </div>
+            <div
+              class="bg-white border-t-4 border-t-green-500 rounded shadow-sm p-2 text-center opacity-80"
+            >
+              <div class="text-sm font-bold text-gray-800">Kamar 501</div>
+              <div class="text-[9px] font-bold text-green-600 mb-1">READY</div>
+              <div
+                class="bg-gray-100 text-gray-400 py-1 rounded text-[10px] font-semibold cursor-not-allowed"
+              >
+                Bersih
+              </div>
+            </div>
+            <div
+              class="bg-white border-t-4 border-t-green-500 rounded shadow-sm p-2 text-center opacity-80"
+            >
+              <div class="text-sm font-bold text-gray-800">Kamar 502</div>
+              <div class="text-[9px] font-bold text-green-600 mb-1">READY</div>
+              <div
+                class="bg-gray-100 text-gray-400 py-1 rounded text-[10px] font-semibold cursor-not-allowed"
+              >
+                Bersih
+              </div>
+            </div>
+            <div
+              class="bg-white border-t-4 border-t-green-500 rounded shadow-sm p-2 text-center opacity-80"
+            >
+              <div class="text-sm font-bold text-gray-800">Kamar 503</div>
+              <div class="text-[9px] font-bold text-green-600 mb-1">READY</div>
+              <div
+                class="bg-gray-100 text-gray-400 py-1 rounded text-[10px] font-semibold cursor-not-allowed"
+              >
+                Bersih
+              </div>
+            </div>
+            <div
+              class="bg-white border-t-4 border-t-green-500 rounded shadow-sm p-2 text-center opacity-80"
+            >
+              <div class="text-sm font-bold text-gray-800">Kamar 504</div>
+              <div class="text-[9px] font-bold text-green-600 mb-1">READY</div>
+              <div
+                class="bg-gray-100 text-gray-400 py-1 rounded text-[10px] font-semibold cursor-not-allowed"
+              >
+                Bersih
+              </div>
+            </div>
+            <div
+              class="bg-white border-t-4 border-t-green-500 rounded shadow-sm p-2 text-center opacity-80"
+            >
+              <div class="text-sm font-bold text-gray-800">Kamar 505</div>
+              <div class="text-[9px] font-bold text-green-600 mb-1">READY</div>
+              <div
+                class="bg-gray-100 text-gray-400 py-1 rounded text-[10px] font-semibold cursor-not-allowed"
+              >
+                Bersih
+              </div>
+            </div>
+            <div
+              class="bg-white border-t-4 border-t-green-500 rounded shadow-sm p-2 text-center opacity-80"
+            >
+              <div class="text-sm font-bold text-gray-800">Kamar 506</div>
+              <div class="text-[9px] font-bold text-green-600 mb-1">READY</div>
+              <div
+                class="bg-gray-100 text-gray-400 py-1 rounded text-[10px] font-semibold cursor-not-allowed"
+              >
+                Bersih
+              </div>
+            </div>
+          </div>
+
+          <!-- Section 3: Occupied -->
+          <h3
+            class="font-bold text-gray-700 mb-3 border-b border-gray-200 pb-2"
+          >
+            <i class="fa-solid fa-bed text-blue-500 mr-2"></i> Terisi / Menunggu
+            Check-in (35 Kamar)
+          </h3>
+          <div class="grid grid-cols-3 md:grid-cols-5 lg:grid-cols-8 gap-2">
+            <!-- Lantai 1 -->
+            <div
+              class="bg-white border-t-4 border-t-blue-500 rounded shadow-sm p-2 text-center opacity-70"
+            >
+              <div class="text-sm font-bold text-gray-800">Kamar 102</div>
+              <div class="text-[9px] font-bold text-blue-600 mb-1">
+                RESERVED
+              </div>
+              <div
+                class="bg-gray-100 text-gray-400 py-1 rounded text-[10px] font-semibold cursor-not-allowed"
+              >
+                DND
+              </div>
+            </div>
+            <div
+              class="bg-white border-t-4 border-t-blue-500 rounded shadow-sm p-2 text-center opacity-70"
+            >
+              <div class="text-sm font-bold text-gray-800">Kamar 103</div>
+              <div class="text-[9px] font-bold text-blue-600 mb-1">
+                OCCUPIED
+              </div>
+              <div
+                class="bg-gray-100 text-gray-400 py-1 rounded text-[10px] font-semibold cursor-not-allowed"
+              >
+                DND
+              </div>
+            </div>
+            <div
+              class="bg-white border-t-4 border-t-blue-500 rounded shadow-sm p-2 text-center opacity-70"
+            >
+              <div class="text-sm font-bold text-gray-800">Kamar 104</div>
+              <div class="text-[9px] font-bold text-blue-600 mb-1">
+                OCCUPIED
+              </div>
+              <div
+                class="bg-gray-100 text-gray-400 py-1 rounded text-[10px] font-semibold cursor-not-allowed"
+              >
+                DND
+              </div>
+            </div>
+            <div
+              class="bg-white border-t-4 border-t-blue-500 rounded shadow-sm p-2 text-center opacity-70"
+            >
+              <div class="text-sm font-bold text-gray-800">Kamar 106</div>
+              <div class="text-[9px] font-bold text-blue-600 mb-1">
+                OCCUPIED
+              </div>
+              <div
+                class="bg-gray-100 text-gray-400 py-1 rounded text-[10px] font-semibold cursor-not-allowed"
+              >
+                DND
+              </div>
+            </div>
+            <div
+              class="bg-white border-t-4 border-t-blue-500 rounded shadow-sm p-2 text-center opacity-70"
+            >
+              <div class="text-sm font-bold text-gray-800">Kamar 107</div>
+              <div class="text-[9px] font-bold text-blue-600 mb-1">
+                OCCUPIED
+              </div>
+              <div
+                class="bg-gray-100 text-gray-400 py-1 rounded text-[10px] font-semibold cursor-not-allowed"
+              >
+                DND
+              </div>
+            </div>
+            <div
+              class="bg-white border-t-4 border-t-blue-500 rounded shadow-sm p-2 text-center opacity-70"
+            >
+              <div class="text-sm font-bold text-gray-800">Kamar 108</div>
+              <div class="text-[9px] font-bold text-blue-600 mb-1">
+                OCCUPIED
+              </div>
+              <div
+                class="bg-gray-100 text-gray-400 py-1 rounded text-[10px] font-semibold cursor-not-allowed"
+              >
+                DND
+              </div>
+            </div>
+            <div
+              class="bg-white border-t-4 border-t-blue-500 rounded shadow-sm p-2 text-center opacity-70"
+            >
+              <div class="text-sm font-bold text-gray-800">Kamar 109</div>
+              <div class="text-[9px] font-bold text-blue-600 mb-1">
+                OCCUPIED
+              </div>
+              <div
+                class="bg-gray-100 text-gray-400 py-1 rounded text-[10px] font-semibold cursor-not-allowed"
+              >
+                DND
+              </div>
+            </div>
+            <div
+              class="bg-white border-t-4 border-t-blue-500 rounded shadow-sm p-2 text-center opacity-70"
+            >
+              <div class="text-sm font-bold text-gray-800">Kamar 110</div>
+              <div class="text-[9px] font-bold text-blue-600 mb-1">
+                RESERVED
+              </div>
+              <div
+                class="bg-gray-100 text-gray-400 py-1 rounded text-[10px] font-semibold cursor-not-allowed"
+              >
+                DND
+              </div>
+            </div>
+            <!-- Lantai 2 -->
+            <div
+              class="bg-white border-t-4 border-t-blue-500 rounded shadow-sm p-2 text-center opacity-70"
+            >
+              <div class="text-sm font-bold text-gray-800">Kamar 201</div>
+              <div class="text-[9px] font-bold text-blue-600 mb-1">
+                OCCUPIED
+              </div>
+              <div
+                class="bg-gray-100 text-gray-400 py-1 rounded text-[10px] font-semibold cursor-not-allowed"
+              >
+                DND
+              </div>
+            </div>
+            <div
+              class="bg-white border-t-4 border-t-blue-500 rounded shadow-sm p-2 text-center opacity-70"
+            >
+              <div class="text-sm font-bold text-gray-800">Kamar 202</div>
+              <div class="text-[9px] font-bold text-blue-600 mb-1">
+                OCCUPIED
+              </div>
+              <div
+                class="bg-gray-100 text-gray-400 py-1 rounded text-[10px] font-semibold cursor-not-allowed"
+              >
+                DND
+              </div>
+            </div>
+            <div
+              class="bg-white border-t-4 border-t-blue-500 rounded shadow-sm p-2 text-center opacity-70"
+            >
+              <div class="text-sm font-bold text-gray-800">Kamar 203</div>
+              <div class="text-[9px] font-bold text-blue-600 mb-1">
+                OCCUPIED
+              </div>
+              <div
+                class="bg-gray-100 text-gray-400 py-1 rounded text-[10px] font-semibold cursor-not-allowed"
+              >
+                DND
+              </div>
+            </div>
+            <div
+              class="bg-white border-t-4 border-t-blue-500 rounded shadow-sm p-2 text-center opacity-70"
+            >
+              <div class="text-sm font-bold text-gray-800">Kamar 204</div>
+              <div class="text-[9px] font-bold text-blue-600 mb-1">
+                OCCUPIED
+              </div>
+              <div
+                class="bg-gray-100 text-gray-400 py-1 rounded text-[10px] font-semibold cursor-not-allowed"
+              >
+                DND
+              </div>
+            </div>
+            <div
+              class="bg-white border-t-4 border-t-blue-500 rounded shadow-sm p-2 text-center opacity-70"
+            >
+              <div class="text-sm font-bold text-gray-800">Kamar 205</div>
+              <div class="text-[9px] font-bold text-blue-600 mb-1">
+                RESERVED
+              </div>
+              <div
+                class="bg-gray-100 text-gray-400 py-1 rounded text-[10px] font-semibold cursor-not-allowed"
+              >
+                DND
+              </div>
+            </div>
+            <div
+              class="bg-white border-t-4 border-t-blue-500 rounded shadow-sm p-2 text-center opacity-70"
+            >
+              <div class="text-sm font-bold text-gray-800">Kamar 206</div>
+              <div class="text-[9px] font-bold text-blue-600 mb-1">
+                OCCUPIED
+              </div>
+              <div
+                class="bg-gray-100 text-gray-400 py-1 rounded text-[10px] font-semibold cursor-not-allowed"
+              >
+                DND
+              </div>
+            </div>
+            <div
+              class="bg-white border-t-4 border-t-blue-500 rounded shadow-sm p-2 text-center opacity-70"
+            >
+              <div class="text-sm font-bold text-gray-800">Kamar 207</div>
+              <div class="text-[9px] font-bold text-blue-600 mb-1">
+                OCCUPIED
+              </div>
+              <div
+                class="bg-gray-100 text-gray-400 py-1 rounded text-[10px] font-semibold cursor-not-allowed"
+              >
+                DND
+              </div>
+            </div>
+            <div
+              class="bg-white border-t-4 border-t-blue-500 rounded shadow-sm p-2 text-center opacity-70"
+            >
+              <div class="text-sm font-bold text-gray-800">Kamar 208</div>
+              <div class="text-[9px] font-bold text-blue-600 mb-1">
+                OCCUPIED
+              </div>
+              <div
+                class="bg-gray-100 text-gray-400 py-1 rounded text-[10px] font-semibold cursor-not-allowed"
+              >
+                DND
+              </div>
+            </div>
+            <div
+              class="bg-white border-t-4 border-t-blue-500 rounded shadow-sm p-2 text-center opacity-70"
+            >
+              <div class="text-sm font-bold text-gray-800">Kamar 209</div>
+              <div class="text-[9px] font-bold text-blue-600 mb-1">
+                OCCUPIED
+              </div>
+              <div
+                class="bg-gray-100 text-gray-400 py-1 rounded text-[10px] font-semibold cursor-not-allowed"
+              >
+                DND
+              </div>
+            </div>
+            <div
+              class="bg-white border-t-4 border-t-blue-500 rounded shadow-sm p-2 text-center opacity-70"
+            >
+              <div class="text-sm font-bold text-gray-800">Kamar 210</div>
+              <div class="text-[9px] font-bold text-blue-600 mb-1">
+                OCCUPIED
+              </div>
+              <div
+                class="bg-gray-100 text-gray-400 py-1 rounded text-[10px] font-semibold cursor-not-allowed"
+              >
+                DND
+              </div>
+            </div>
+            <div
+              class="bg-white border-t-4 border-t-blue-500 rounded shadow-sm p-2 text-center opacity-70"
+            >
+              <div class="text-sm font-bold text-gray-800">Kamar 211</div>
+              <div class="text-[9px] font-bold text-blue-600 mb-1">
+                OCCUPIED
+              </div>
+              <div
+                class="bg-gray-100 text-gray-400 py-1 rounded text-[10px] font-semibold cursor-not-allowed"
+              >
+                DND
+              </div>
+            </div>
+            <div
+              class="bg-white border-t-4 border-t-blue-500 rounded shadow-sm p-2 text-center opacity-70"
+            >
+              <div class="text-sm font-bold text-gray-800">Kamar 212</div>
+              <div class="text-[9px] font-bold text-blue-600 mb-1">
+                OCCUPIED
+              </div>
+              <div
+                class="bg-gray-100 text-gray-400 py-1 rounded text-[10px] font-semibold cursor-not-allowed"
+              >
+                DND
+              </div>
+            </div>
+            <!-- Lantai 3 -->
+            <div
+              class="bg-white border-t-4 border-t-blue-500 rounded shadow-sm p-2 text-center opacity-70"
+            >
+              <div class="text-sm font-bold text-gray-800">Kamar 301</div>
+              <div class="text-[9px] font-bold text-blue-600 mb-1">
+                OCCUPIED
+              </div>
+              <div
+                class="bg-gray-100 text-gray-400 py-1 rounded text-[10px] font-semibold cursor-not-allowed"
+              >
+                DND
+              </div>
+            </div>
+            <div
+              class="bg-white border-t-4 border-t-blue-500 rounded shadow-sm p-2 text-center opacity-70"
+            >
+              <div class="text-sm font-bold text-gray-800">Kamar 302</div>
+              <div class="text-[9px] font-bold text-blue-600 mb-1">
+                RESERVED
+              </div>
+              <div
+                class="bg-gray-100 text-gray-400 py-1 rounded text-[10px] font-semibold cursor-not-allowed"
+              >
+                DND
+              </div>
+            </div>
+            <div
+              class="bg-white border-t-4 border-t-blue-500 rounded shadow-sm p-2 text-center opacity-70"
+            >
+              <div class="text-sm font-bold text-gray-800">Kamar 303</div>
+              <div class="text-[9px] font-bold text-blue-600 mb-1">
+                OCCUPIED
+              </div>
+              <div
+                class="bg-gray-100 text-gray-400 py-1 rounded text-[10px] font-semibold cursor-not-allowed"
+              >
+                DND
+              </div>
+            </div>
+            <div
+              class="bg-white border-t-4 border-t-blue-500 rounded shadow-sm p-2 text-center opacity-70"
+            >
+              <div class="text-sm font-bold text-gray-800">Kamar 304</div>
+              <div class="text-[9px] font-bold text-blue-600 mb-1">
+                OCCUPIED
+              </div>
+              <div
+                class="bg-gray-100 text-gray-400 py-1 rounded text-[10px] font-semibold cursor-not-allowed"
+              >
+                DND
+              </div>
+            </div>
+            <div
+              class="bg-white border-t-4 border-t-blue-500 rounded shadow-sm p-2 text-center opacity-70"
+            >
+              <div class="text-sm font-bold text-gray-800">Kamar 305</div>
+              <div class="text-[9px] font-bold text-blue-600 mb-1">
+                OCCUPIED
+              </div>
+              <div
+                class="bg-gray-100 text-gray-400 py-1 rounded text-[10px] font-semibold cursor-not-allowed"
+              >
+                DND
+              </div>
+            </div>
+            <div
+              class="bg-white border-t-4 border-t-blue-500 rounded shadow-sm p-2 text-center opacity-70"
+            >
+              <div class="text-sm font-bold text-gray-800">Kamar 306</div>
+              <div class="text-[9px] font-bold text-blue-600 mb-1">
+                OCCUPIED
+              </div>
+              <div
+                class="bg-gray-100 text-gray-400 py-1 rounded text-[10px] font-semibold cursor-not-allowed"
+              >
+                DND
+              </div>
+            </div>
+            <div
+              class="bg-white border-t-4 border-t-blue-500 rounded shadow-sm p-2 text-center opacity-70"
+            >
+              <div class="text-sm font-bold text-gray-800">Kamar 307</div>
+              <div class="text-[9px] font-bold text-blue-600 mb-1">
+                OCCUPIED
+              </div>
+              <div
+                class="bg-gray-100 text-gray-400 py-1 rounded text-[10px] font-semibold cursor-not-allowed"
+              >
+                DND
+              </div>
+            </div>
+            <div
+              class="bg-white border-t-4 border-t-blue-500 rounded shadow-sm p-2 text-center opacity-70"
+            >
+              <div class="text-sm font-bold text-gray-800">Kamar 308</div>
+              <div class="text-[9px] font-bold text-blue-600 mb-1">
+                OCCUPIED
+              </div>
+              <div
+                class="bg-gray-100 text-gray-400 py-1 rounded text-[10px] font-semibold cursor-not-allowed"
+              >
+                DND
+              </div>
+            </div>
+            <div
+              class="bg-white border-t-4 border-t-blue-500 rounded shadow-sm p-2 text-center opacity-70"
+            >
+              <div class="text-sm font-bold text-gray-800">Kamar 309</div>
+              <div class="text-[9px] font-bold text-blue-600 mb-1">
+                OCCUPIED
+              </div>
+              <div
+                class="bg-gray-100 text-gray-400 py-1 rounded text-[10px] font-semibold cursor-not-allowed"
+              >
+                DND
+              </div>
+            </div>
+            <div
+              class="bg-white border-t-4 border-t-blue-500 rounded shadow-sm p-2 text-center opacity-70"
+            >
+              <div class="text-sm font-bold text-gray-800">Kamar 310</div>
+              <div class="text-[9px] font-bold text-blue-600 mb-1">
+                RESERVED
+              </div>
+              <div
+                class="bg-gray-100 text-gray-400 py-1 rounded text-[10px] font-semibold cursor-not-allowed"
+              >
+                DND
+              </div>
+            </div>
+            <!-- Lantai 4 -->
+            <div
+              class="bg-white border-t-4 border-t-blue-500 rounded shadow-sm p-2 text-center opacity-70"
+            >
+              <div class="text-sm font-bold text-gray-800">Kamar 402</div>
+              <div class="text-[9px] font-bold text-blue-600 mb-1">
+                OCCUPIED
+              </div>
+              <div
+                class="bg-gray-100 text-gray-400 py-1 rounded text-[10px] font-semibold cursor-not-allowed"
+              >
+                DND
+              </div>
+            </div>
+            <div
+              class="bg-white border-t-4 border-t-blue-500 rounded shadow-sm p-2 text-center opacity-70"
+            >
+              <div class="text-sm font-bold text-gray-800">Kamar 403</div>
+              <div class="text-[9px] font-bold text-blue-600 mb-1">
+                OCCUPIED
+              </div>
+              <div
+                class="bg-gray-100 text-gray-400 py-1 rounded text-[10px] font-semibold cursor-not-allowed"
+              >
+                DND
+              </div>
+            </div>
+            <div
+              class="bg-white border-t-4 border-t-blue-500 rounded shadow-sm p-2 text-center opacity-70"
+            >
+              <div class="text-sm font-bold text-gray-800">Kamar 404</div>
+              <div class="text-[9px] font-bold text-blue-600 mb-1">
+                OCCUPIED
+              </div>
+              <div
+                class="bg-gray-100 text-gray-400 py-1 rounded text-[10px] font-semibold cursor-not-allowed"
+              >
+                DND
+              </div>
+            </div>
+            <!-- Lantai 5 -->
+            <div
+              class="bg-white border-t-4 border-t-blue-500 rounded shadow-sm p-2 text-center opacity-70"
+            >
+              <div class="text-sm font-bold text-gray-800">Kamar 507</div>
+              <div class="text-[9px] font-bold text-blue-600 mb-1">
+                OCCUPIED
+              </div>
+              <div
+                class="bg-gray-100 text-gray-400 py-1 rounded text-[10px] font-semibold cursor-not-allowed"
+              >
+                DND
+              </div>
+            </div>
+            <div
+              class="bg-white border-t-4 border-t-blue-500 rounded shadow-sm p-2 text-center opacity-70"
+            >
+              <div class="text-sm font-bold text-gray-800">Kamar 508</div>
+              <div class="text-[9px] font-bold text-blue-600 mb-1">
+                OCCUPIED
+              </div>
+              <div
+                class="bg-gray-100 text-gray-400 py-1 rounded text-[10px] font-semibold cursor-not-allowed"
+              >
+                DND
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div id="view-fb" class="menu-view hidden">
+          <h2 class="text-2xl font-bold text-gray-800 mb-2">
+            Layanan F&B / Fasilitas
+          </h2>
+          <p class="text-sm text-gray-500 mb-6">
+            Memicu event ke topik: <code>layanan</code> (Menambahkan tagihan ke
+            Invoice)
+          </p>
+          <div class="bg-white rounded-xl shadow-sm border border-gray-200 p-6">
+            <h3 class="font-bold text-gray-700 mb-4 border-b pb-2">
+              Pesanan Menunggu Diantar
+            </h3>
+            <div
+              class="flex items-center justify-between bg-orange-50 border border-orange-200 p-4 rounded-lg mb-3"
+            >
+              <div>
+                <div class="font-bold text-gray-800 text-lg">
+                  Nasi Goreng Spesial & Es Teh
+                </div>
+                <div class="text-sm text-gray-600">
+                  Pemesan: Kamar 305 (Siti Aminah) • Rp 75.000
+                </div>
+              </div>
+              <button
+                class="bg-orange-500 hover:bg-orange-600 text-white font-bold py-2 px-6 rounded shadow"
+              >
+                Tandai Selesai Diantar
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <div id="view-manajemen" class="menu-view hidden">
+          <div class="flex justify-between items-center mb-6">
+            <div>
+              <h2 class="text-2xl font-bold text-gray-800 mb-1">
+                Analitik & Laporan Manajemen
+              </h2>
+              <p class="text-sm text-gray-500">
+                Informasi dan matrik yang dikonsumsi oleh Manajemen Hotel.
+              </p>
+            </div>
+            <button
+              class="bg-white border border-gray-300 text-gray-700 hover:bg-gray-50 px-4 py-2 rounded-lg shadow-sm text-sm font-medium flex items-center transition"
+            >
+              <i class="fa-solid fa-download mr-2"></i> Export Laporan
+            </button>
+          </div>
+
+          <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+            <div
+              class="bg-slate-50 rounded-xl border border-slate-200 p-5 space-y-5"
+            >
+              <h3
+                class="font-bold text-gray-800 text-lg flex items-center border-b border-slate-300 pb-3"
+              >
+                <i
+                  class="fa-solid fa-chart-simple text-blue-600 mr-3 text-xl"
+                ></i>
+                Dashboard Operasional
+              </h3>
+
+              <div
+                class="bg-white p-4 rounded-lg shadow-sm border border-gray-100"
+              >
+                <h4 class="text-sm font-bold text-gray-700 mb-3">
+                  Occupancy Rate per Tipe Kamar
+                </h4>
+                <div class="space-y-3">
+                  <div>
+                    <div class="flex justify-between text-xs font-medium mb-1">
+                      <span class="text-gray-600">Standard</span
+                      ><span class="text-blue-600">85%</span>
+                    </div>
+                    <div class="w-full bg-gray-100 rounded-full h-2">
+                      <div
+                        class="bg-blue-500 h-2 rounded-full"
+                        style="width: 85%"
+                      ></div>
+                    </div>
+                  </div>
+                  <div>
+                    <div class="flex justify-between text-xs font-medium mb-1">
+                      <span class="text-gray-600">Deluxe</span
+                      ><span class="text-green-600">60%</span>
+                    </div>
+                    <div class="w-full bg-gray-100 rounded-full h-2">
+                      <div
+                        class="bg-green-500 h-2 rounded-full"
+                        style="width: 60%"
+                      ></div>
+                    </div>
+                  </div>
+                  <div>
+                    <div class="flex justify-between text-xs font-medium mb-1">
+                      <span class="text-gray-600">Suite</span
+                      ><span class="text-purple-600">90%</span>
+                    </div>
+                    <div class="w-full bg-gray-100 rounded-full h-2">
+                      <div
+                        class="bg-purple-500 h-2 rounded-full"
+                        style="width: 90%"
+                      ></div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              <div class="grid grid-cols-2 gap-4">
+                <div
+                  class="bg-white p-4 rounded-lg shadow-sm border border-gray-100"
+                >
+                  <h4 class="text-xs font-semibold text-gray-500 mb-1">
+                    RevPAR (Pendapatan/Kamar)
+                  </h4>
+                  <p class="text-xl font-bold text-gray-800">Rp 650.000</p>
+                  <p class="text-xs text-green-500 mt-1">
+                    <i class="fa-solid fa-arrow-trend-up"></i> +4.5% dari
+                    kemarin
+                  </p>
+                </div>
+                <div
+                  class="bg-white p-4 rounded-lg shadow-sm border border-gray-100"
+                >
+                  <h4 class="text-xs font-semibold text-gray-500 mb-1">
+                    Rekap Laporan Keuangan
+                  </h4>
+                  <p class="text-xl font-bold text-gray-800">Rp 32.5 Juta</p>
+                  <p class="text-xs text-gray-400 mt-1">
+                    Total pendapatan hari ini
+                  </p>
+                </div>
+              </div>
+
+              <div class="grid grid-cols-2 gap-4">
+                <div
+                  class="bg-white p-4 rounded-lg shadow-sm border border-gray-100"
+                >
+                  <h4 class="text-xs font-semibold text-gray-500 mb-2">
+                    Periode Tamu Terbanyak
+                  </h4>
+                  <div class="flex items-center space-x-3 text-sm">
+                    <div class="bg-blue-100 text-blue-700 p-2 rounded-lg">
+                      <i class="fa-regular fa-calendar"></i>
+                    </div>
+                    <div>
+                      <p class="font-bold text-gray-800">Bulan Desember</p>
+                      <p class="text-xs text-gray-500">1,204 Check-in</p>
+                    </div>
+                  </div>
+                </div>
+                <div
+                  class="bg-white p-4 rounded-lg shadow-sm border border-gray-100"
+                >
+                  <h4 class="text-xs font-semibold text-gray-500 mb-2">
+                    Layanan F&B Terpopuler
+                  </h4>
+                  <ul class="text-xs space-y-2">
+                    <li class="flex justify-between items-center">
+                      <span class="text-gray-700">Nasi Goreng Spesial</span
+                      ><span class="font-bold text-gray-800">24x</span>
+                    </li>
+                    <li class="flex justify-between items-center">
+                      <span class="text-gray-700">Layanan Laundry</span
+                      ><span class="font-bold text-gray-800">15x</span>
+                    </li>
+                  </ul>
+                </div>
+              </div>
+            </div>
+
+            <div
+              class="bg-slate-50 rounded-xl border border-slate-200 p-5 space-y-5"
+            >
+              <h3
+                class="font-bold text-gray-800 text-lg flex items-center border-b border-slate-300 pb-3"
+              >
+                <i class="fa-solid fa-bell text-yellow-500 mr-3 text-xl"></i>
+                Monitoring Realtime
+              </h3>
+
+              <div
+                class="bg-white p-4 rounded-lg shadow-sm border border-gray-100"
+              >
+                <h4 class="text-sm font-bold text-gray-700 mb-3">
+                  Status Kamar Aktif (50 Kamar)
+                </h4>
+                <div
+                  class="flex space-x-2 h-4 rounded-full overflow-hidden mb-2"
+                >
+                  <div
+                    class="bg-blue-500"
+                    style="width: 70%"
+                    title="Occupied/Reserved (35)"
+                  ></div>
+                  <div
+                    class="bg-green-500"
+                    style="width: 24%"
+                    title="Vacant/Ready (12)"
+                  ></div>
+                  <div
+                    class="bg-red-500"
+                    style="width: 6%"
+                    title="Dirty/Cleaning (3)"
+                  ></div>
+                </div>
+                <div
+                  class="flex justify-between text-xs text-gray-600 mt-2 font-medium"
+                >
+                  <span class="flex items-center"
+                    ><span class="w-3 h-3 bg-blue-500 rounded-full mr-1"></span>
+                    Terisi/Occupied (35)</span
+                  >
+                  <span class="flex items-center"
+                    ><span
+                      class="w-3 h-3 bg-green-500 rounded-full mr-1"
+                    ></span>
+                    Siap/Vacant (12)</span
+                  >
+                  <span class="flex items-center"
+                    ><span class="w-3 h-3 bg-red-500 rounded-full mr-1"></span>
+                    Kotor (3)</span
+                  >
+                </div>
+              </div>
+
+              <div class="grid grid-cols-2 gap-4">
+                <div
+                  class="bg-red-50 p-4 rounded-lg shadow-sm border border-red-100 relative overflow-hidden"
+                >
+                  <div class="absolute -right-4 -top-4 text-red-100 opacity-50">
+                    <i class="fa-solid fa-triangle-exclamation text-6xl"></i>
+                  </div>
+                  <h4
+                    class="text-xs font-semibold text-red-800 mb-1 relative z-10"
+                  >
+                    Request Belum Dilayani
+                  </h4>
+                  <p class="text-3xl font-bold text-red-600 relative z-10">3</p>
+                  <p class="text-xs text-red-600 mt-1 relative z-10">
+                    Pesanan F&B Pending
+                  </p>
+                </div>
+                <div
+                  class="bg-orange-50 p-4 rounded-lg shadow-sm border border-orange-100 relative overflow-hidden"
+                >
+                  <div
+                    class="absolute -right-2 -top-2 text-orange-100 opacity-50"
+                  >
+                    <i class="fa-solid fa-comment-dots text-5xl"></i>
+                  </div>
+                  <h4
+                    class="text-xs font-semibold text-orange-800 mb-1 relative z-10"
+                  >
+                    Alert Komplain & Rating
+                  </h4>
+                  <p class="text-2xl font-bold text-orange-600 relative z-10">
+                    1
+                  </p>
+                  <p
+                    class="text-xs text-orange-700 mt-1 relative z-10 font-medium truncate"
+                  >
+                    Kamar 204: AC kurang dingin
+                  </p>
+                </div>
+              </div>
+
+              <!-- Progress Housekeeping Diperbarui untuk Akurasi Data -->
+              <div
+                class="bg-white p-4 rounded-lg shadow-sm border border-gray-100"
+              >
+                <h4 class="text-sm font-bold text-gray-700 mb-3">
+                  Housekeeping Progress per Lantai
+                </h4>
+                <div class="space-y-3">
+                  <div>
+                    <div class="flex justify-between text-xs font-medium mb-1">
+                      <span class="text-gray-600">Lantai 1</span
+                      ><span class="text-yellow-600">80% (2 Kamar Kotor)</span>
+                    </div>
+                    <div class="w-full bg-gray-100 rounded-full h-1.5">
+                      <div
+                        class="bg-yellow-400 h-1.5 rounded-full"
+                        style="width: 80%"
+                      ></div>
+                    </div>
+                  </div>
+                  <div>
+                    <div class="flex justify-between text-xs font-medium mb-1">
+                      <span class="text-gray-600">Lantai 2 & 3</span
+                      ><span class="text-green-600">100% Selesai</span>
+                    </div>
+                    <div class="w-full bg-gray-100 rounded-full h-1.5">
+                      <div
+                        class="bg-green-500 h-1.5 rounded-full"
+                        style="width: 100%"
+                      ></div>
+                    </div>
+                  </div>
+                  <div>
+                    <div class="flex justify-between text-xs font-medium mb-1">
+                      <span class="text-gray-600">Lantai 4</span
+                      ><span class="text-yellow-600">90% (1 Kamar Kotor)</span>
+                    </div>
+                    <div class="w-full bg-gray-100 rounded-full h-1.5">
+                      <div
+                        class="bg-yellow-400 h-1.5 rounded-full"
+                        style="width: 90%"
+                      ></div>
+                    </div>
+                  </div>
+                  <div>
+                    <div class="flex justify-between text-xs font-medium mb-1">
+                      <span class="text-gray-600">Lantai 5</span
+                      ><span class="text-green-600">100% Selesai</span>
+                    </div>
+                    <div class="w-full bg-gray-100 rounded-full h-1.5">
+                      <div
+                        class="bg-green-500 h-1.5 rounded-full"
+                        style="width: 100%"
+                      ></div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              <div
+                class="bg-blue-50 border border-blue-200 p-4 rounded-lg shadow-sm flex justify-between items-center"
+              >
+                <div>
+                  <h4 class="text-sm font-bold text-blue-800">
+                    Check-out Hari Ini
+                  </h4>
+                  <p class="text-xs text-blue-600 mt-1">
+                    12 target check-out,
+                    <span class="font-bold">8 kamar siap</span>
+                  </p>
+                </div>
+                <div
+                  class="w-12 h-12 bg-blue-600 text-white rounded-full flex items-center justify-center font-bold text-lg shadow-md"
+                >
+                  8/12
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </main>
+    </div>
+
+    <script>
+      // Fungsi untuk navigasi antar halaman
+      function showView(viewId) {
+        const views = document.querySelectorAll(".menu-view");
+        views.forEach((view) => {
+          view.classList.remove("block");
+          view.classList.add("hidden");
+        });
+
+        const targetView = document.getElementById("view-" + viewId);
+        targetView.classList.remove("hidden");
+        targetView.classList.add("block");
+
+        const navLinks = document.querySelectorAll(".nav-link");
+        navLinks.forEach((link) => {
+          link.classList.remove("bg-blue-600", "text-white", "shadow-lg");
+          link.classList.add("text-gray-300");
+        });
+
+        const activeNav = document.getElementById("nav-" + viewId);
+        activeNav.classList.remove("text-gray-300");
+        activeNav.classList.add("bg-blue-600", "text-white", "shadow-lg");
+      }
+
+      // ============================
+      // FUNGSI MODAL KAMAR TERSEDIA
+      // ============================
+      function openModalKamar() {
+        const modal = document.getElementById("modal-kamar-tersedia");
+        modal.classList.remove("hidden");
+      }
+
+      function closeModalKamar() {
+        const modal = document.getElementById("modal-kamar-tersedia");
+        modal.classList.add("hidden");
+      }
+
+      document
+        .getElementById("modal-kamar-tersedia")
+        .addEventListener("click", function (e) {
+          if (e.target === this) {
+            closeModalKamar();
+          }
+        });
+
+      // ============================
+      // FUNGSI MODAL KAMAR TERBOOKING
+      // ============================
+      function openModalTerbooking() {
+        const modal = document.getElementById("modal-kamar-terbooking");
+        modal.classList.remove("hidden");
+      }
+
+      function closeModalTerbooking() {
+        const modal = document.getElementById("modal-kamar-terbooking");
+        modal.classList.add("hidden");
+      }
+
+      document
+        .getElementById("modal-kamar-terbooking")
+        .addEventListener("click", function (e) {
+          if (e.target === this) {
+            closeModalTerbooking();
+          }
+        });
+    </script>
+  </body>
+</html>
